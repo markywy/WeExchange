@@ -90,7 +90,7 @@ export function setTab(tab, opts) {
   show(tab);
   syncNav(tab);
   if (tab === 'discover') loadUsers();
-  if (tab === 'inbox') loadThreads();
+  if (tab === 'inbox') { S.unread = 0; paintUnread(); loadThreads(); }
   if (tab === 'square') loadPosts();
   if (tab === 'friends') renderFriendsView();
   if (tab === 'lessons') renderLessons();
@@ -101,9 +101,11 @@ export function setTab(tab, opts) {
 }
 
 hooks.setTab = setTab;
+hooks.paintUnread = paintUnread;
 hooks.show = show;
 hooks.openPeer = (id) => openPeer(id);
 hooks.openThread = (id) => openThread(id);
+hooks.openPropForm = openPropForm;
 hooks.loadUsers = loadUsers;
 hooks.loadThreads = loadThreads;
 hooks.loadPosts = loadPosts;
@@ -366,14 +368,17 @@ function connectSSE() {
   es.addEventListener('msg:new', (e) => {
     try {
       const d = JSON.parse(e.data);
-      if (S.thread && S.thread.peer && S.thread.peer.id === d.peerId) {
+      if (d.msg.from === (S.me && S.me.id)) return;
+      if (S.tab === 'thread' && S.thread && S.thread.peer && S.thread.peer.id === d.peerId) {
         if (S.thread.messages.some((m) => m.id === d.msg.id)) return;
         S.thread.messages.push(d.msg);
         renderThread();
-      } else if (d.msg.from === (S.me && S.me.id)) {
-        return;
-      } else if (S.tab === 'inbox') loadThreads();
-      else { S.unread++; paintUnread(); }
+      } else if (S.tab === 'inbox') {
+        loadThreads();
+      } else {
+        S.unread++;
+        paintUnread();
+      }
     } catch (_) {}
   });
   es.addEventListener('proposal:new', (e) => {

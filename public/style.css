@@ -995,3 +995,25 @@ html[data-theme="dark"] .crop-bar input[type="range"]::-webkit-slider-thumb { -w
 html[data-theme="dark"] .crop-bar input[type="range"]::-moz-range-track { height: 4px; border-radius: 999px; background: #3a332b; }
 html[data-theme="dark"] .crop-bar input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: var(--accent); }
 html[data-theme="dark"] .crop-stage { box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); }
+
+/* ---------------- inbox groups & unread ---------------- */
+.thread-group { font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); margin: 12px 2px 6px; }
+.thread-group:first-child { margin-top: 2px; }
+.thread-item { position: relative; }
+.thread-item .thread-title { display: flex; align-items: center; gap: 7px; font-size: 14px; }
+.thread-item .thread-title b { font-weight: 700; }
+.tiny-tag { font-size: 10px; padding: 2px 6px; border-radius: 6px; background: #f1ece3; color: var(--ink-3); border: 1px solid var(--line); }
+.thread-item.has-unread { border-color: var(--accent); background: #fffaf7; }
+.thread-item.has-unread .last { color: var(--ink); font-weight: 600; }
+#tabbar .badge.pend, .badge.pend { background: #e8a23c; }
+
+/* ---------------- post image grid ---------------- */
+.post-imgs { display: grid; gap: 8px; margin-top: 10px; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+.post-imgs:empty { display: none; }
+.post-imgs .post-img { aspect-ratio: 1 / 1; border-radius: 12px; background-size: cover; background-position: center; cursor: zoom-in; border: 1px solid var(--line); }
+.post-imgs[data-count="1"] { grid-template-columns: 1fr; }
+.post-imgs[data-count="1"] .post-img { aspect-ratio: 16 / 9; max-height: 460px; }
+.post-imgs[data-count="2"] { grid-template-columns: repeat(2, 1fr); }
+.post-imgs .post-img:hover { filter: brightness(1.04); }
+html[data-theme="dark"] .tiny-tag { background: #2a241e; }
+html[data-theme="dark"] .thread-item.has-unread { background: #221a16; border-color: var(--accent); }

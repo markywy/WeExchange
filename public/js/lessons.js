@@ -1,9 +1,15 @@
 import { S, LANG, t, esc, pick, toast, errText, api, hooks, fmtWhen, $, $$ } from './core.js';
+import { skillById, skillName } from './components.js';
 
 function slot(ts) {
   const d = new Date(ts);
   const p = (n) => String(n).padStart(2, '0');
   return `${d.getMonth() + 1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+function dealSkillLabel(d) {
+  const sk = d && d.skillId ? skillById(d.skillId) : null;
+  return sk ? skillName(sk) : ((d && d.skill) || '');
 }
 
 function slotRange(ts, minutes) {
@@ -128,8 +134,8 @@ export async function renderLessons() {
     const pct = d.sessions ? Math.round((d.done / d.sessions) * 100) : 0;
     el.innerHTML = `
       <div class="lesson-main">
-        <b>${esc(d.skill)}</b>
-        <div class="tiny">${esc(d.peer ? d.peer.name : '')} · ${esc(d.minutes)}${LANG === 'zh' ? '分钟' : 'min'}/节</div>
+        <b>${esc(dealSkillLabel(d))}</b>
+        <div class="tiny">${esc(d.peer ? d.peer.name : '')} · ${esc(d.minutes)}${LANG === 'zh' ? '分钟/节' : 'min/session'}</div>
       </div>
       <div class="lesson-bar"><span style="width:${pct}%"></span></div>
       <div class="tiny">${esc(t('sessionsDone').replace('{n}', d.done).replace('{m}', d.sessions))}${d.nextAt ? ' · ' + esc(slotRange(d.nextAt, d.minutes)) : ''}</div>
@@ -157,7 +163,7 @@ export function renderDeal() {
   head.innerHTML = `
     <div class="hstack" style="justify-content:space-between;align-items:flex-start">
       <div>
-        <h2 style="margin:0">${esc(d.skill)}</h2>
+        <h2 style="margin:0">${esc(dealSkillLabel(d))}</h2>
         <div class="tiny" style="margin-top:4px">${esc(r.peer ? r.peer.name : '')} · ${esc(d.sessions)} ${LANG === 'zh' ? '节' : 'sessions'} · ${esc(d.minutes)}${LANG === 'zh' ? '分钟' : 'min'}</div>
       </div>
       ${statusTag(d.status === 'accepted' ? 'confirmed' : 'cancelled')}

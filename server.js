@@ -344,6 +344,32 @@ function friendSummary(u) {
   return { id: u.id, name: u.isDemo ? (u.name || 'Xiaoxi') : (u.handle || ('student-' + u.id.slice(0, 4))), avatar: u.avatar || '', hue: u.hue, online: userOnline(u) };
 }
 
+function proposalView(p) {
+  const target = userById(p.toId);
+  const from = userById(p.fromId);
+  return {
+    id: p.id,
+    pairId: p.pairId,
+    fromId: p.fromId,
+    toId: p.toId,
+    skill: p.skill || '',
+    skillId: p.skillId || '',
+    skillLevel: p.skillLevel || (target && (target.teach || []).find((t) => t.name === p.skill) ? target.teach.find((t) => t.name === p.skill).level : 0),
+    sessions: p.sessions,
+    minutes: p.minutes,
+    mode: p.mode,
+    giveBack: p.giveBack || '',
+    giveBackSkillId: p.giveBackSkillId || '',
+    giveBackLevel: p.giveBackLevel || 0,
+    cash: p.cash || 0,
+    note: p.note || '',
+    status: p.status,
+    endRequestBy: p.endRequestBy || '',
+    respondedAt: p.respondedAt || 0,
+    createdAt: p.createdAt,
+  };
+}
+
 // ---- trust & safety helpers ----
 const REP_START = 90;
 const NEWBIE_DAYS = 14;
@@ -470,7 +496,7 @@ for (const u of db.users || []) ensureAccount(u);
 function pairKey(a, b) { return [a, b].sort().join('|'); }
 function getPair(a, b, create) {
   const k = pairKey(a, b);
-  if (!db.pairs[k] && create) db.pairs[k] = { id: k, msgs: [], createdAt: now() };
+  if (!db.pairs[k] && create) db.pairs[k] = { id: k, msgs: [], read: {}, createdAt: now() };
   return db.pairs[k] || null;
 }
 function pairsOf(userId) {
@@ -926,16 +952,29 @@ add('GET', '/api/threads', async (ctx) => {
     const peerId = p.id.split('|').find((x) => x !== me);
     const peer = userById(peerId);
     const last = p.msgs[p.msgs.length - 1] || null;
+    const readAt = (p.read && p.read[me]) || 0;
+    const unread = p.msgs.filter((m) => m.from !== me && m.at > readAt).length;
     const pending = db.proposals.filter((x) => x.pairId === p.id && x.status === 'pending' && x.toId === me).length;
     return {
-      peer: peer ? { id: peer.id, name: peer.name, avatar: peer.avatar || '', hue: peer.hue, online: userOnline(peer) } : null,
+      peer: peer
+        ? {
+            id: peer.id,
+            name: displayNameOf(peer),
+            handle: displayNameOf(peer),
+            avatar: peer.avatar || '',
+            hue: peer.hue,
+            online: userOnline(peer),
+            friend: areFriends(ctx.user, peer),
+          }
+        : null,
       last: last ? { text: last.text.slice(0, 60), at: last.at, mine: last.from === me } : null,
       pending,
+      unread,
       at: last ? last.at : p.createdAt,
     };
   }).filter((x) => x.peer);
   out.sort((a, b) => b.at - a.at);
-  return json(ctx.res, 200, { ok: true, threads: out });
+  return json(ctx.res, 200, { ok: true, threads: out, unreadTotal: out.reduce((n, t) => n + t.unread, 0) });
 });
 
 add('GET', '/api/thread/:peerId', async (ctx) => {
@@ -943,10 +982,14 @@ add('GET', '/api/thread/:peerId', async (ctx) => {
   const peer = userById(ctx.params.peerId);
   if (!peer) return fail(ctx.res, 404, 'not_found');
   const pair = getPair(ctx.user.id, peer.id, true);
-  const proposals = db.proposals.filter((p) => p.pairId === pair.id);
+  pair.read = pair.read || {};
+  pair.read[ctx.user.id] = now();
+  const proposals = db.proposals.filter((p) => p.pairId === pair.id).map((p) => proposalView(p));
+  save();
   return json(ctx.res, 200, {
     ok: true,
     peer: publicUser(peer),
+    friend: areFriends(ctx.user, peer),
     messages: pair.msgs.slice(-200),
     proposals,
   });
@@ -968,8 +1011,10 @@ add('POST', '/api/thread/:peerId/message', async (ctx) => {
   save();
   broadcastPair(ctx.user.id, peer.id, 'msg:new', { pairId: pair.id, peerId: ctx.user.id, msg });
   if (peer.isDemo) {
+    const userLang = String((ctx.body || {}).lang || '').toLowerCase() === 'en' ? 'en' : 'zh';
+    const botReply = userLang === 'en' ? 'Sure! What would you like to learn? I am free on Monday evening.' : '\u597d\u5440\uff01\u4f60\u60f3\u5b66\u4ec0\u4e48\uff1f\u6211\u5468\u4e00\u665a\u4e0a\u6709\u7a7a\u3002';
     setTimeout(() => {
-      const botMsg = { id: uid(5), from: peer.id, text: '\u597d\u5440\uff01\u4f60\u60f3\u5b66\u4ec0\u4e48\uff1f\u6211\u5468\u4e00\u665a\u4e0a\u6709\u7a7a\u3002', at: now() };
+      const botMsg = { id: uid(5), from: peer.id, text: botReply, at: now() };
       pair.msgs.push(botMsg);
       save();
       broadcastPair(peer.id, ctx.user.id, 'msg:new', { pairId: pair.id, peerId: peer.id, msg: botMsg });
@@ -991,28 +1036,40 @@ add('POST', '/api/proposals', async (ctx) => {
   if (peer.id === ctx.user.id) return fail(ctx.res, 400, 'self');
   const pair = getPair(ctx.user.id, peer.id, true);
   const demoPeer = !!peer.isDemo;
+
+  const teachOf = (u, skillId) => (u.teach || []).find((t) => (t.skillId || '') === String(skillId)) || null;
+  const skillId = String(ctx.body.skillId || '').trim();
+  const peerSkill = teachOf(peer, skillId);
+  if (!peerSkill) return fail(ctx.res, 400, 'bad_skill');
+  const giveBackId = String(ctx.body.giveBackSkillId || '').trim();
+  const mySkill = giveBackId ? teachOf(ctx.user, giveBackId) : null;
+  if (giveBackId && !mySkill) return fail(ctx.res, 400, 'bad_giveback');
+
   const item = {
     id: uid(5),
     pairId: pair.id,
     fromId: ctx.user.id,
     toId: peer.id,
-    skill: clip(ctx.body.skill, 60),
+    skillId: peerSkill.skillId || '',
+    skill: peerSkill.name,
+    skillLevel: peerSkill.level || 1,
     sessions: Math.min(40, Math.max(1, parseInt(ctx.body.sessions, 10) || 1)),
     minutes: Math.min(240, Math.max(15, parseInt(ctx.body.minutes, 10) || 60)),
     mode: ctx.body.mode === 'cash' ? 'cash' : 'exchange',
-    giveBack: clip(ctx.body.giveBack, 60),
+    giveBackSkillId: mySkill ? (mySkill.skillId || '') : '',
+    giveBack: mySkill ? mySkill.name : '',
+    giveBackLevel: mySkill ? (mySkill.level || 1) : 0,
     cash: Math.min(100000, Math.max(0, parseFloat(ctx.body.cash) || 0)),
     note: clip(ctx.body.note, 400),
     status: demoPeer ? 'accepted' : 'pending',
     respondedAt: demoPeer ? now() : 0,
     createdAt: now(),
-    respondedAt: null,
   };
   db.proposals.push(item);
   save();
   bumpDay(ctx.user, 'prop');
-  broadcastPair(ctx.user.id, peer.id, 'proposal:new', { proposal: item });
-  return json(ctx.res, 200, { ok: true, proposal: item });
+  broadcastPair(ctx.user.id, peer.id, 'proposal:new', { proposal: proposalView(item) });
+  return json(ctx.res, 200, { ok: true, proposal: proposalView(item) });
 });
 
 add('POST', '/api/proposals/:id/respond', async (ctx) => {
@@ -1212,7 +1269,7 @@ add('GET', '/api/deals', async (ctx) => {
       const done = appts.filter((a) => a.status === 'done').length;
       const next = appts.filter((a) => a.status === 'confirmed' && a.startAt > now()).sort((a, b) => a.startAt - b.startAt)[0] || null;
       return {
-        id: d.id, skill: d.skill, sessions: d.sessions, minutes: d.minutes, mode: d.mode,
+        id: d.id, skill: d.skill, skillId: d.skillId || '', sessions: d.sessions, minutes: d.minutes, mode: d.mode,
         status: d.status, createdAt: d.createdAt, done,
         needNext: done < d.sessions,
         pendingReviews: appts.filter((a) => a.status === 'done' && !(db.reviews || []).some((r) => r.appointmentId === a.id && r.fromId === u.id)).length,
@@ -1236,7 +1293,7 @@ add('GET', '/api/deals/:id', async (ctx) => {
   const peerReview = (db.reviews || []).find((r) => r.dealId === d.id && r.fromId === peerId && !r.appointmentId) || null;
   return json(ctx.res, 200, {
     ok: true,
-    deal: { id: d.id, skill: d.skill, sessions: d.sessions, minutes: d.minutes, mode: d.mode, giveBack: d.giveBack, cash: d.cash, note: d.note, status: d.status, createdAt: d.createdAt },
+    deal: { id: d.id, skill: d.skill, skillId: d.skillId || '', sessions: d.sessions, minutes: d.minutes, mode: d.mode, giveBack: d.giveBack, giveBackSkillId: d.giveBackSkillId || '', cash: d.cash, note: d.note, status: d.status, createdAt: d.createdAt },
     peer: peer ? { id: peer.id, name: displayNameOf(peer), avatar: peer.avatar || '', hue: peer.hue, stars: starsOf(peer.id), reputation: repOf(peer) } : null,
     appointments: appts.map((a) => apptView(a, u.id)),
     progress: { done, total: d.sessions, needNext: done < d.sessions },

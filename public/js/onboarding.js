@@ -504,9 +504,9 @@ const TOUR = { on: false, step: 0, bot: null, dealId: '' };
 
 const TOUR_STEPS = [
   { view: 'discover', title: 'obTour1', body: 'obTour1b' },
-  { view: 'peer', title: 'obTour2', body: 'obTour2b', action: 'obTour2c' },
-  { view: 'peer', title: 'obTour3', body: 'obTour3b', action: 'obTour3c' },
-  { view: 'lessons', title: 'obTour4', body: 'obTour4b', action: 'obTour4c' },
+  { view: 'thread', title: 'obTourChat', body: 'obTourChatB', action: 'obTourChatA' },
+  { view: 'thread', title: 'obTourPropose', body: 'obTourProposeB', action: 'obTourProposeA' },
+  { view: 'thread', title: 'obTourBook', body: 'obTourBookB', action: 'obTourBookA' },
   { view: 'deal', title: 'obTour5', body: 'obTour5b', action: 'obTour5c' },
   { view: 'square', title: 'obTour6', body: 'obTour6b' },
   { view: 'me', title: 'obTourDone', body: 'obTourDoneB' },
@@ -525,22 +525,41 @@ export async function startTour() {
   tourRender();
 }
 
+async function tourOpenThread() {
+  if (!TOUR.bot) return null;
+  const r = await hooks.openThread(TOUR.bot.id);
+  return r;
+}
+
 async function tourAction(kind) {
   if (!TOUR.bot) return;
   try {
-    if (kind === 'obTour2c') {
-      const r = await api('/api/proposals', {
-        method: 'POST',
-        body: { peerId: TOUR.bot.id, skill: 'Guitar', sessions: 1, minutes: 60, mode: 'exchange', giveBack: 'Skateboarding', cash: 0, note: 'from the tour' },
-      });
-      TOUR.dealId = r.proposal.id;
-      toast(t('apptConfirmed'));
-    } else if (kind === 'obTour3c') {
-      await api('/api/friends/' + TOUR.bot.id + '/request', { method: 'POST' });
-      if (hooks.reloadFriends) await hooks.reloadFriends();
-      toast(t('friendBadge'));
-    } else if (kind === 'obTour4c') {
-      if (!TOUR.dealId) return;
+    if (kind === 'obTourChatA') {
+      await tourOpenThread();
+      const input = document.getElementById('msgInput');
+      if (input) { input.focus(); input.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+      toast(t('obTourChatTip'));
+      return;
+    }
+    if (kind === 'obTourProposeA') {
+      await tourOpenThread();
+      if (hooks.openPropForm) hooks.openPropForm();
+      toast(t('obTourProposeTip'));
+      return;
+    }
+    if (kind === 'obTourBookA') {
+      await tourOpenThread();
+      if (hooks.openAppt) hooks.openAppt(TOUR.bot.id);
+      toast(t('obTourBookTip'));
+      return;
+    }
+    if (kind === 'obTour5c') {
+      if (!TOUR.dealId) {
+        const deals = await api('/api/deals');
+        const d = (deals.deals || [])[0];
+        if (!d) return toast(t('noLessons'));
+        TOUR.dealId = d.id;
+      }
       const startAt = Date.now() - 2 * 3600000;
       const r = await api('/api/appointments', {
         method: 'POST',
@@ -548,9 +567,6 @@ async function tourAction(kind) {
       });
       TOUR.apptId = r.appointment && r.appointment.id ? r.appointment.id : '';
       await api('/api/appointments');
-      toast(t('apptConfirmed'));
-    } else if (kind === 'obTour5c') {
-      if (!TOUR.dealId) return;
       hooks.openRate(TOUR.dealId, TOUR.bot.name, TOUR.apptId);
       return;
     }
@@ -571,10 +587,15 @@ function tourRender() {
     act.onclick = () => tourAction(step.action);
   } else act.hidden = true;
   $('#tourNext').textContent = TOUR.step === TOUR_STEPS.length - 1 ? t('obTourFinish') : t('obTourNext');
-  if (step.view === 'peer' && TOUR.bot) hooks.openPeer(TOUR.bot.id);
-  else if (step.view === 'deal' && TOUR.dealId) hooks.openDeal(TOUR.dealId);
+  if (step.view === 'thread' && TOUR.bot) {
+    hooks.openThread(TOUR.bot.id).then(() => {
+      if (TOUR.dealId) return;
+      api('/api/deals').then((r) => { const d = (r.deals || [])[0]; if (d) TOUR.dealId = d.id; }).catch(() => {});
+    });
+  } else if (step.view === 'deal' && TOUR.dealId) hooks.openDeal(TOUR.dealId);
   else if (hooks.setTab) hooks.setTab(step.view);
 }
+
 
 function tourNext() {
   if (TOUR.step >= TOUR_STEPS.length - 1) { endTour(); return; }
@@ -623,6 +644,9 @@ export function wireObConfirm() {
 export function wireTour() {
   const next = $('#tourNext');
   if (next) next.onclick = tourNext;
+  window.addEventListener('wex:proposal', (e) => {
+    if (TOUR.on && e.detail && e.detail.id) TOUR.dealId = e.detail.id;
+  });
   const close = $('#tourClose');
   if (close) close.onclick = endTour;
 }

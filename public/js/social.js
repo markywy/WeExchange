@@ -258,6 +258,24 @@ async function renderPeerPosts(u) {
 
 /* ------------------------------------------------ 会话 */
 
+function threadRow(th) {
+  const el = document.createElement('div');
+  el.className = 'thread-item' + (th.unread ? ' has-unread' : '');
+  el.innerHTML = `
+    ${avatarHtml({ avatar: th.peer.avatar, name: th.peer.name, hue: th.peer.hue }, 'avatar sm')}
+    <div class="meta">
+      <div class="thread-title">
+        <b>${esc(th.peer.handle || th.peer.name)}</b>
+        ${th.peer.friend ? '' : `<span class="tag tiny-tag">${esc(t('notFriend'))}</span>`}
+        ${th.peer.online ? '<span class="online-dot"></span>' : ''}
+      </div>
+      <div class="last">${th.last ? esc((th.last.mine ? t('chatMePrefix') : '') + th.last.text) : esc(t('chatNoMessages'))}</div>
+    </div>
+    ${th.unread ? `<span class="badge">${th.unread > 9 ? '9+' : th.unread}</span>` : th.pending ? `<span class="badge pend">${th.pending}</span>` : ''}`;
+  el.onclick = () => openThread(th.peer.id);
+  return el;
+}
+
 export async function loadThreads() {
   try {
     const r = await api('/api/threads');
@@ -265,18 +283,22 @@ export async function loadThreads() {
     const box = $('#threadList');
     box.innerHTML = '';
     $('#inboxEmpty').hidden = r.threads.length > 0;
-    for (const th of r.threads) {
-      const el = document.createElement('div');
-      el.className = 'thread-item';
-      el.innerHTML = `
-        ${avatarHtml({ avatar: th.peer.avatar, name: th.peer.name, hue: th.peer.hue }, 'avatar sm')}
-        <div class="meta">
-          <div style="font-weight:700;font-size:14px">${esc(th.peer.name)} ${th.peer.online ? '<span class="online-dot"></span>' : ''}</div>
-          <div class="last">${th.last ? esc((th.last.mine ? t('chatMePrefix') : '') + th.last.text) : esc(t('chatNoMessages'))}</div>
-        </div>
-        ${th.pending ? `<span class="badge">${th.pending}</span>` : ''}`;
-      el.onclick = () => openThread(th.peer.id);
-      box.appendChild(el);
+    const friends = r.threads.filter((th) => th.peer.friend);
+    const others = r.threads.filter((th) => !th.peer.friend);
+    const group = (titleKey, rows) => {
+      if (!rows.length) return;
+      const head = document.createElement('div');
+      head.className = 'thread-group';
+      head.textContent = t(titleKey);
+      box.appendChild(head);
+      rows.forEach((th) => box.appendChild(threadRow(th)));
+    };
+    group('threadsFriends', friends);
+    group('threadsOthers', others);
+    // the tab badge is cleared by visiting the inbox; per-thread dots stay until opened
+    if (S.tab !== 'inbox') {
+      S.unread = r.unreadTotal || 0;
+      if (hooks.paintUnread) hooks.paintUnread();
     }
   } catch (_) {}
 }
@@ -284,7 +306,15 @@ export async function loadThreads() {
 export async function openThread(peerId) {
   try {
     const r = await api('/api/thread/' + peerId);
-    S.thread = { peer: r.peer, messages: r.messages, proposals: r.proposals };
+    S.thread = { peer: r.peer, messages: r.messages, proposals: r.proposals, friend: !!r.friend };
+    const row = (S.threads || []).find((x) => x.peer.id === r.peer.id);
+    if (row && row.unread) {
+      row.unread = 0;
+      S.unread = Math.max(0, (S.unread || 0) - row.unread);
+      if (hooks.paintUnread) hooks.paintUnread();
+    }
+    S.unread = 0;
+    if (hooks.paintUnread) hooks.paintUnread();
     renderThread();
     hooks.show('thread');
     return r;
@@ -333,9 +363,13 @@ export function renderThread() {
     const mine = pr.fromId === S.me.id;
     const item = document.createElement('div');
     item.className = 'prop ' + (pr.status === 'accepted' ? 'done' : pr.status === 'pending' ? '' : 'dead');
-    const detail = `${pr.sessions} × ${pr.minutes} min${pr.giveBack ? ' · ' + t('proposalGivesBack') + pr.giveBack : ''}${pr.cash ? ' · ¥' + pr.cash : ''}`;
+    const sk = pr.skillId ? skillById(pr.skillId) : null;
+    const gb = pr.giveBackSkillId ? skillById(pr.giveBackSkillId) : null;
+    const skillText = sk ? skillName(sk) : (pr.skill || '');
+    const giveBackText = gb ? skillName(gb) : (pr.giveBack || '');
+    const detail = `${pr.sessions} × ${pr.minutes} min${giveBackText ? ' · ' + t('proposalGivesBack') + giveBackText : ''}${pr.cash ? ' · ¥' + pr.cash : ''}`;
     item.innerHTML = `
-      <div class="pt"><span>${esc(pr.skill || '—')}</span><span class="status ${esc(pr.status)}">${esc(t(pr.status))}</span></div>
+      <div class="pt"><span>${esc(skillText || '—')}</span><span class="status ${esc(pr.status)}">${esc(t(pr.status))}</span></div>
       <div class="pd">${esc(detail)}</div>
       <div class="pd">${esc(mine ? t('proposalFromMe') : t('proposalFromThem'))}${pr.note ? ' · ' + esc(pr.note) : ''}</div>
       <div class="actions"></div>`;
@@ -395,7 +429,7 @@ export async function sendMessage() {
   if (!text) return toast(t('msgEmpty'));
   input.value = '';
   try {
-    const r = await api('/api/thread/' + S.thread.peer.id + '/message', { method: 'POST', body: { text } });
+    const r = await api('/api/thread/' + S.thread.peer.id + '/message', { method: 'POST', body: { text, lang: LANG } });
     if (!S.thread.messages.some((m) => m.id === r.msg.id)) S.thread.messages.push(r.msg);
     renderThread();
   } catch (e) { toast(errText(e.code)); input.value = text; }
@@ -436,35 +470,79 @@ export function updateCalc() {
 export function openPropForm(skillNameArg, level) {
   const f = $('#propForm');
   const peer = (S.thread && S.thread.peer) || S.peer;
+  const peerTeach = (peer && peer.teach) || [];
+  const myTeach = (S.me && S.me.teach) || [];
   f.hidden = false;
-  if (skillNameArg) $('#pSkill').value = skillNameArg;
-  else if (!$('#pSkill').value && peer && peer.teach[0]) $('#pSkill').value = peer.teach[0].name;
-  if (level) $('#cTheirLv').value = String(level);
-  else if (peer && peer.teach[0]) $('#cTheirLv').value = String(peer.teach[0].level);
-  const mine = S.me && S.me.teach && S.me.teach[0];
-  if (mine) { $('#pGiveBack').value = mine.name; $('#cMyLv').value = String(mine.level); }
-  $('#pMode').value = mine ? 'exchange' : 'cash';
-  $('#giveBackWrap').style.opacity = mine ? 1 : .4;
-  $('#giveBackWrap').style.pointerEvents = mine ? 'auto' : 'none';
+
+  const theirSel = $('#pSkill');
+  theirSel.innerHTML = '';
+  if (!peerTeach.length) {
+    const o = document.createElement('option');
+    o.value = '';
+    o.textContent = t('peerNoTeach');
+    theirSel.appendChild(o);
+    theirSel.disabled = true;
+  } else {
+    theirSel.disabled = false;
+    peerTeach.forEach((sk) => {
+      const o = document.createElement('option');
+      o.value = sk.skillId || '';
+      o.textContent = `${skillLabel(sk)} · L${sk.level}`;
+      theirSel.appendChild(o);
+    });
+    const want = peerTeach.find((sk) => (sk.skillId || '') === $('#pWantSkill')?.value);
+    const preselect = peerTeach.find((sk) => skillLabel(sk) === skillNameArg) || want || peerTeach[0];
+    if (preselect) {
+      theirSel.value = preselect.skillId || '';
+      $('#cTheirLv').value = String(preselect.level || 1);
+      if (level) $('#cTheirLv').value = String(level);
+    }
+  }
+
+  const giveSel = $('#pGiveBack');
+  giveSel.innerHTML = '';
+  myTeach.forEach((sk) => {
+    const o = document.createElement('option');
+    o.value = sk.skillId || '';
+    o.textContent = `${skillLabel(sk)} · L${sk.level}`;
+    giveSel.appendChild(o);
+  });
+  if (!myTeach.length) {
+    const o = document.createElement('option');
+    o.value = '';
+    o.textContent = t('iNoTeach');
+    giveSel.appendChild(o);
+    giveSel.disabled = true;
+  } else {
+    giveSel.disabled = false;
+    const mine = myTeach[0];
+    giveSel.value = mine.skillId || '';
+    $('#cMyLv').value = String(mine.level || 1);
+  }
+  $('#pMode').value = myTeach.length ? 'exchange' : 'cash';
+  $('#giveBackWrap').style.opacity = myTeach.length ? 1 : .4;
+  $('#giveBackWrap').style.pointerEvents = myTeach.length ? 'auto' : 'none';
   updateCalc();
   f.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 export async function sendProposal() {
   $('#pErr').textContent = '';
+  const theirSel = $('#pSkill');
   const body = {
     peerId: S.thread.peer.id,
-    skill: $('#pSkill').value.trim(),
+    skillId: theirSel.value,
     sessions: +$('#pSessions').value,
     minutes: +$('#pMinutes').value,
     mode: $('#pMode').value,
-    giveBack: $('#pGiveBack').value.trim(),
+    giveBackSkillId: $('#pMode').value === 'exchange' ? $('#pGiveBack').value : '',
     cash: +$('#pCash').value || 0,
     note: $('#pNote').value.trim(),
   };
-  if (!body.skill) { $('#pErr').textContent = t('errSkillRequired'); return; }
+  if (!body.skillId) { $('#pErr').textContent = t('errSkillRequired'); return; }
   try {
-    await api('/api/proposals', { method: 'POST', body });
+    const res = await api('/api/proposals', { method: 'POST', body });
+    try { window.dispatchEvent(new CustomEvent('wex:proposal', { detail: res.proposal })); } catch (_) {}
     $('#pNote').value = ''; $('#pCash').value = 0;
     await openThread(S.thread.peer.id);
     $('#propForm').hidden = true;
@@ -540,7 +618,7 @@ export function renderPosts() {
       </div>
       <h3>${esc(p.title).replace(/([★☆]+)/g, '<span class="stars-inline">$1</span>')}</h3>
       <div class="pb">${esc(p.body)}</div>
-      <div class="img-strip post-imgs"></div>
+      <div class="post-imgs"></div>
       <div class="pfoot">
         <button class="likeb ${p.liked ? 'on' : ''}" type="button">♥ <span>${p.likes}</span></button>
         <span>💬 ${p.comments.length}</span>
@@ -550,9 +628,10 @@ export function renderPosts() {
         <div class="cinput"><input id="c-${p.id}" maxlength="500" placeholder="${esc(t('commentPh'))}" /><button class="icon-btn" type="button" data-emoji-for="c-${p.id}" aria-label="Emoji">\u{1F642}</button><button class="btn mini" type="button">${esc(t('send'))}</button></div>
       </div>`;
     const imgs = el.querySelector('.post-imgs');
+      imgs.dataset.count = String((p.images || []).length);
     (p.images || []).forEach((url) => {
       const d = document.createElement('div');
-      d.className = 'img-thumb';
+      d.className = 'post-img';
       d.style.backgroundImage = `url('${url}')`;
       d.onclick = () => window.open(url, '_blank');
       imgs.appendChild(d);

@@ -25,12 +25,13 @@ that wants to swap skills can run it.
 - Discover feed filtered by skill, weekday, time block and online status
 - Profiles with teach/learn lists, 5 proficiency levels and per-level descriptions
 - Optional proof (links, notes, up to 3 images per skill)
-- Optional cash top-up for uneven swaps, with a transparent formula and a hard cap
+- Proposals are built from the other side's actual teach list (no free-text skills), with an optional cash top-up for uneven swaps
 
 **Availability & booking**
 - 7 × 13-class-period timetable with mouse drag / touch long-press multi-select
 - Quick presets (pick a day, pick morning/afternoon/evening) and a saved-vs-editing summary
 - One active session per exchange, reminders at 30 and 5 minutes, auto-complete when the slot ends
+- Booking form accepts any counterpart, friend or not, and the guided tour walks through chat → proposal → booking
 
 **Reviews & reputation**
 - Star ratings per session with text, emoji and optional photos
@@ -39,8 +40,8 @@ that wants to swap skills can run it.
 - Report flow with a staff queue, penalties and a blocklist that survives account deletion
 
 **Social layer**
-- Square with posts, images, emoji, comments and likes; "friends only" filter
-- Friends, direct messages and proposal threads
+- Square with posts, responsive image grids, emoji, comments and likes; "friends only" filter
+- Friends, direct messages and proposal threads; the inbox separates friends from people you have not added yet, shows handles only, and clears unread dots per conversation
 - Daily quests and a newcomer task checklist with reputation rewards
 
 **Operations**

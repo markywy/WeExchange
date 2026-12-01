@@ -208,6 +208,15 @@ export function openAppt(peerId) {
     if (peerId && f.id === peerId) o.selected = true;
     sel.appendChild(o);
   }
+  if (peerId && ![...sel.options].some((o) => o.value === peerId)) {
+    const peer = (S.thread && S.thread.peer && S.thread.peer.id === peerId && S.thread.peer)
+      || (S.peer && S.peer.id === peerId && S.peer) || null;
+    const o = document.createElement('option');
+    o.value = peerId;
+    o.textContent = (peer && (peer.handle || peer.name)) || t('notFriend');
+    o.selected = true;
+    sel.appendChild(o);
+  }
   if (!sel.options.length) { toast(t('noFriends')); return; }
   $('#apptDate').value = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
   $('#apptErr').textContent = '';

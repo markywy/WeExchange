@@ -119,8 +119,10 @@ $r = Api GET '/api/threads' $null $sA
 Check 'threads list' ($r.ok -and $r.data.threads.Count -ge 1 -and $null -ne $r.data.threads[0].peer)
 
 Write-Host "`n== 6. proposal ==" -ForegroundColor Cyan
-$r = Api POST '/api/proposals' @{ peerId = $bob.id; skill = 'Linear algebra'; sessions = 3; minutes = 60; mode = 'exchange'; giveBack = 'Python basics'; cash = 0; note = 'Library Thursday' } $sA
+$r = Api POST '/api/proposals' @{ peerId = $bob.id; skillId = 'go'; giveBackSkillId = 'python'; sessions = 3; minutes = 60; mode = 'exchange'; cash = 0; note = 'Library Thursday' } $sA
 Check 'create proposal' ($r.ok -and $r.data.proposal.status -eq 'pending') ($r.body)
+$rBad = Api POST '/api/proposals' @{ peerId = $bob.id; skillId = 'not-a-real-skill'; sessions = 1; minutes = 60 } $sA
+Check 'proposal rejects unknown skill' (-not $rBad.ok)
 $propId = $r.data.proposal.id
 $r = Api GET '/api/threads' $null $sB
 Check 'bob has pending badge' ($r.data.threads[0].pending -ge 1)
@@ -174,6 +176,16 @@ $p = Api GET '/api/posts' $null $sAnon
 Check 'post image returned' ($p.data.posts[0].images.Count -ge 1)
 $r = Api GET '/api/users?q=alice_test' $null $sB
 Check 'real name hidden from others' ($r.data.users[0].name -eq 'alice_test')
+
+# cleanup: remove the two test accounts so a real class database stays untouched
+try {
+  $adm = Api GET ('/api/admin/overview?key=' + $adminKey) $null $sAnon
+  foreach ($u in $adm.data.users) {
+    if ($u.handle -in @('alice_test', 'bob_test')) {
+      Api POST ('/api/admin/user/delete?key=' + $adminKey) @{ id = $u.id } $sAnon | Out-Null
+    }
+  }
+} catch {}
 
 Write-Host "`n================ $pass passed, $fail failed ================" -ForegroundColor $(if ($fail) { 'Red' } else { 'Green' })
 if ($fail) { exit 1 }
