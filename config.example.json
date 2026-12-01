@@ -1,0 +1,18 @@
+{
+  "port": 80,
+  "fallbackPort": 8080,
+  "wallPort": 8090,
+  "wallHost": "0.0.0.0",
+  "host": "0.0.0.0",
+  "title": "WeExchange",
+  "adminKey": "CHANGE-ME-admin-key",
+  "sidPattern": "^202\\d{3}[1-4]\\d{4}$",
+  "sidExample": "20220112345",
+  "unitPricePerHour": 30,
+  "maxUsers": 200,
+  "sessionHours": 12,
+  "maxMessageLength": 800,
+  "maxPostLength": 4000,
+  "wallKey": "CHANGE-ME-wall-key",
+  "maxTopUpPerHour": 60
+}

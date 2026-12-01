@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>WeExchange</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<style>
+  :root { --bg:#f5f2ec; --ink:#1d1a17; --ink2:#6b645c; --ink3:#9a938a; --line:#e6e0d6; --accent:#c9452f; --accent2:#f2d9c9; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100dvh; color: var(--ink);
+    font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    background:
+      radial-gradient(700px 520px at 108% -12%, #f4ded1 0%, rgba(244,222,209,0) 70%),
+      radial-gradient(560px 460px at -10% 112%, #e9e1d0 0%, rgba(233,225,208,0) 70%),
+      var(--bg);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 28px 20px;
+  }
+  .top { position: fixed; top: 18px; left: 22px; display: flex; align-items: center; gap: 9px; }
+  .top img { width: 30px; height: 30px; border-radius: 9px; }
+  .top b { font-size: 18px; letter-spacing: -.4px; }
+  .top b span { color: var(--accent); }
+  .lang { position: fixed; top: 16px; right: 20px; border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 13px; font-size: 12.5px; font-weight: 700; color: var(--ink2); cursor: pointer; }
+
+  .card {
+    width: 100%; max-width: 520px; background: #fff; border: 1px solid var(--line);
+    border-radius: 22px; padding: 30px 26px 26px; text-align: center;
+    box-shadow: 0 18px 50px rgba(60,40,20,.12);
+  }
+  .art {
+    width: 210px; height: 200px; margin: 0 auto 6px; display: grid; place-items: center;
+    background: radial-gradient(circle at 50% 55%, var(--accent2) 0%, rgba(242,217,201,0) 68%);
+  }
+  .art img { width: 196px; height: auto; display: block; animation: wobble 2.6s ease-in-out infinite; filter: none; }
+  @keyframes wobble {
+    0%, 100% { transform: rotate(-1.5deg) translateY(0); }
+    30% { transform: rotate(2deg) translateY(-4px); }
+    60% { transform: rotate(-2.5deg) translateY(1px); }
+  }
+  .code { font-size: 15px; font-weight: 800; letter-spacing: .18em; color: var(--accent); text-transform: uppercase; }
+  h1 { font-size: 27px; letter-spacing: -.6px; margin: 8px 0 8px; }
+  p { margin: 0 auto; max-width: 380px; color: var(--ink2); font-size: 14px; line-height: 1.6; }
+  .hint { margin-top: 12px; font-size: 12.5px; color: var(--ink3); }
+  .actions { display: flex; gap: 10px; margin-top: 22px; }
+  .btn {
+    flex: 1; border: 0; border-radius: 13px; padding: 13px 16px; font-weight: 700; font-size: 14.5px;
+    background: var(--accent); color: #fff; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .btn.sec { background: #ece6dc; color: var(--ink); }
+  .btn:active { transform: scale(.99); }
+  .foot { margin-top: 16px; font-size: 11.5px; color: var(--ink3); }
+  @media (max-width: 420px) {
+    .art { width: 200px; height: 180px; }
+    .art img { width: 160px; }
+    h1 { font-size: 23px; }
+  }
+</style>
+</head>
+<body>
+<div class="top">
+  <img src="/logo.svg" alt="" />
+  <b>We<span>Exchange</span></b>
+</div>
+<button class="lang" id="lang" type="button">中文</button>
+
+<div class="card">
+  <div class="art"><img src="/shocked-cut.png" alt="" /></div>
+  <div class="code" id="code">404</div>
+  <h1 id="title">Lost in the hallway</h1>
+  <p id="desc">This page does not exist. Maybe the link is wrong, or the post has been deleted.</p>
+  <div class="hint" id="hint">Check the address, or head back and try again.</div>
+  <div class="actions">
+    <a class="btn" href="/" id="home">Back to WeExchange</a>
+    <button class="btn sec" id="back" type="button">Go back</button>
+  </div>
+  <div class="foot">WeExchange · a non-profit skill swap for students</div>
+</div>
+
+<script>
+(function () {
+  const dict = {
+    en: {
+      codes: {
+        404: { t: 'Lost in the hallway', d: 'This page does not exist. Maybe the link is wrong, or the post has been deleted.', h: 'Check the address, or head back and try again.' },
+        403: { t: "You can't open this one", d: 'This page is only for the person who owns it.', h: 'Try going back to the square.' },
+        500: { t: 'Something broke', d: 'The server hiccuped while building this page.', h: 'Give it a few seconds and reload.' },
+        default: { t: 'Something went wrong', d: 'This page cannot be opened right now.', h: 'Try again in a moment.' }
+      },
+      home: 'Back home', back: 'Go back', title: 'WeExchange', foot: 'WeExchange · a non-profit skill swap for students'
+    },
+    zh: {
+      codes: {
+        404: { t: '走错路了', d: '这个页面不存在。可能是链接抄错了，也可能是那条内容已经被作者删掉了。', h: '检查一下网址，或者退回去重新点。' },
+        403: { t: '这个页面进不去', d: '它只对内容的主人开放。', h: '回广场看看别的吧。' },
+        500: { t: '服务器噎了一下', d: '生成这个页面时出了点问题。', h: '等几秒再刷新试试。' },
+        default: { t: '出了点问题', d: '这个页面暂时打不开。', h: '稍后再试试。' }
+      },
+      home: '回到首页', back: '返回上一页', title: 'WeExchange', foot: 'WeExchange · 学生公益技能交换'
+    }
+  };
+  const stored = localStorage.getItem('wex_lang');
+  const nav = (navigator.languages && navigator.languages[0]) || navigator.language || 'en';
+  let lang = stored || (/^zh/i.test(nav) ? 'zh' : 'en');
+  const params = new URLSearchParams(location.search);
+  const code = params.get('code') || '404';
+
+  function render() {
+    const d = dict[lang];
+    const info = d.codes[code] || d.codes.default;
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+    document.title = code + ' · ' + d.title;
+    document.getElementById('code').textContent = code;
+    document.getElementById('title').textContent = info.t;
+    document.getElementById('desc').textContent = info.d;
+    document.getElementById('hint').textContent = info.h;
+    document.getElementById('home').textContent = d.home;
+    document.getElementById('back').textContent = d.back;
+    document.querySelector('.foot').textContent = d.foot;
+    document.getElementById('lang').textContent = lang === 'zh' ? 'EN' : '中文';
+  }
+
+  document.getElementById('lang').onclick = () => {
+    lang = lang === 'zh' ? 'en' : 'zh';
+    localStorage.setItem('wex_lang', lang);
+    render();
+  };
+  document.getElementById('back').onclick = () => { if (history.length > 1) history.back(); else location.href = '/'; };
+  render();
+})();
+</script>
+</body>
+</html>

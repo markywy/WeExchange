@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#f5f2ec" />
+<title>WeExchange · Skill exchange for students</title>
+<script>try{if(localStorage.getItem('wex_theme')==='dark')document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="/style.css" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+</head>
+<body>
+<div id="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <img class="brand-mark" src="/logo.svg" alt="" />
+      <span class="brand-name">We<span>Exchange</span></span>
+    </div>
+    <div class="spacer"></div>
+    <div class="top-right">
+      <button class="icon-btn ghost" data-lang-toggle type="button">中文</button>
+      <button class="rules-link" id="topRules" type="button" data-i18n="rules">Community rules</button>
+    </div>
+    <button class="menu-btn" id="topMenuBtn" type="button" aria-label="Menu">☰</button>
+    <button class="theme-btn" id="topTheme" type="button" aria-label="Theme">🌙</button>
+    <div class="top-menu" id="topMenu" hidden>
+      <button type="button" data-menu="lang"><span>🌐</span><span data-i18n="langLabel">Language</span><b id="menuLang">中文</b></button>
+      <button type="button" data-menu="rules"><span>📜</span><span data-i18n="rules">Community rules</span></button>
+    </div>
+    <button class="icon-btn" data-logout type="button" hidden data-i18n="logout">Log out</button>
+  </header>
+
+  <aside class="sidenav">
+    <div class="side-brand">
+      <img src="/logo.svg" alt="" />
+      <div>
+        <b>We<span>Exchange</span></b>
+        <small data-i18n="brandSub">SKILL SWAP</small>
+      </div>
+    </div>
+    <nav class="side-nav">
+      <button data-tab="discover" type="button"><span class="ic">🔍</span><span data-i18n="tabDiscover">Discover</span></button>
+      <button data-tab="inbox" type="button"><span class="ic">💬</span><span data-i18n="tabInbox">Inbox</span><span class="nav-badge" data-unread hidden>0</span></button>
+      <button data-tab="friends" type="button"><span class="ic">👥</span><span data-i18n="tabFriends">Friends</span></button>
+      <button data-tab="lessons" type="button"><span class="ic">📚</span><span data-i18n="tabLessons">Lessons</span></button>
+      <button data-tab="square" type="button"><span class="ic">📣</span><span data-i18n="tabSquare">Square</span></button>
+      <button data-tab="me" type="button"><span class="ic">🐺</span><span data-i18n="tabMe">Me</span></button>
+    </nav>
+    <div class="side-foot">
+      <div class="live-row">
+        <div class="live"><span class="pulse"></span><span class="live-count">0</span> <span data-i18n="onlineNow">online</span></div>
+        <button class="theme-btn side-theme" id="sideTheme" type="button" aria-label="Theme">🌙</button>
+      </div>
+      <button class="icon-btn ghost" data-lang-toggle type="button">中文</button>
+      <button class="rules-link side-rules" id="sideRules" type="button" data-i18n="rules">Community rules</button>
+    </div>
+  </aside>
+
+  <main>
+    <!-- ============ AUTH ============ -->
+    <section id="view-auth" class="view">
+      <div class="auth-wrap">
+        <div class="auth-hero">
+          <img class="auth-logo" src="/logo-lockup.svg" alt="WeExchange" />
+          <p data-i18n="tagline">Swap what you know for what you want to learn — with classmates, no money required.</p>
+        </div>
+
+        <div class="auth-tabs">
+          <button id="tabReg" type="button" class="on" data-i18n="tabRegister">Join</button>
+          <button id="tabLogin" type="button" data-i18n="tabLogin">Log in</button>
+        </div>
+
+        <div class="card" id="formReg">
+          <div class="field">
+            <label data-i18n="realName">Real name</label>
+            <input id="regName" maxlength="24" autocomplete="name" />
+            <div class="tiny" style="margin-top:6px" data-i18n="realNameNote">Use your preferred language — Chinese or English both work.</div>
+          </div>
+          <div class="field">
+            <label data-i18n="studentId">Student ID</label>
+            <input id="regSid" maxlength="20" autocomplete="username" />
+          </div>
+          <div class="field">
+            <label data-i18n="password">Password</label>
+            <input id="regPin" maxlength="32" type="password" autocomplete="new-password" />
+          </div>
+          <div class="field">
+            <label data-i18n="confirmPassword">Repeat password</label>
+            <input id="regPin2" maxlength="32" type="password" autocomplete="new-password" />
+          </div>
+          <button class="btn block" id="regBtn" type="button" data-i18n="joinNow">Start exchanging</button>
+          <div class="err" id="regErr"></div>
+        </div>
+
+        <div class="card" id="formLogin" hidden>
+          <div class="field">
+            <label data-i18n="studentId">Student ID</label>
+            <input id="logSid" maxlength="20" autocomplete="username" />
+          </div>
+          <div class="field">
+            <label data-i18n="password">Password</label>
+            <input id="logPin" maxlength="32" type="password" autocomplete="current-password" />
+          </div>
+          <button class="btn block" id="logBtn" type="button" data-i18n="logIn">Log in</button>
+          <div class="err" id="logErr"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ DISCOVER ============ -->
+    <section id="view-discover" class="view" hidden>
+      <div class="page-head">
+        <div>
+          <h1 data-i18n="discoverTitle">Discover</h1>
+          <p class="sub" data-i18n="discoverSub">Find someone who can teach what you want to learn.</p>
+        </div>
+        <div class="hstack">
+          <span class="live"><span class="pulse"></span><span class="live-count">0</span> <span data-i18n="onlineNow">online</span></span>
+        </div>
+      </div>
+
+      <div class="seg" id="searchMode">
+        <button data-mode="skills" class="on" type="button" data-i18n="modeSkills">Skills</button>
+        <button data-mode="people" type="button" data-i18n="modePeople">People</button>
+      </div>
+
+      <div class="search-wrap">
+        <input id="searchInput" type="search" data-i18n-ph="searchPh" />
+      </div>
+      <div class="chips" id="catChips"></div>
+      <div class="filters" id="skillFilters">
+        <select id="dayFilter"></select>
+        <select id="bandFilter"></select>
+        <button class="icon-btn" id="activeFilter" type="button" data-i18n="onlineOnly">Online only</button>
+      </div>
+      <div class="user-grid" id="userList"></div>
+      <div class="empty" id="userEmpty" hidden data-i18n="noMatch">Nobody matches yet. Try another keyword.</div>
+    </section>
+
+    <!-- ============ INBOX ============ -->
+    <section id="view-inbox" class="view" hidden>
+      <div class="page-head">
+        <div>
+          <h1 data-i18n="inboxTitle">Inbox</h1>
+          <p class="sub" data-i18n="inboxSub">Chat, negotiate, and settle the details.</p>
+        </div>
+      </div>
+      <div class="thread-grid" id="threadList"></div>
+      <div class="empty" id="inboxEmpty" hidden data-i18n="noChats">No conversations yet — open a profile and say hi.</div>
+    </section>
+
+    <!-- ============ SQUARE ============ -->
+    <section id="view-square" class="view" hidden>
+      <div class="page-head">
+        <div>
+          <h1 data-i18n="squareTitle">The Square</h1>
+          <p class="sub" data-i18n="squareSub">Show what you learned, or pitch what you teach.</p>
+        </div>
+      </div>
+
+      <div class="card composer-card">
+        <div class="field">
+          <input id="postTitle" maxlength="80" data-i18n-ph="postTitlePh" />
+        </div>
+        <div class="field">
+          <textarea id="postBody" maxlength="4000" data-i18n-ph="postBodyPh"></textarea>
+        </div>
+        <div class="img-strip" id="postImages"></div>
+        <div class="hstack" style="justify-content:space-between">
+          <div class="hstack">
+            <select id="postTag" class="icon-btn"></select>
+            <button class="icon-btn" id="postImgBtn" type="button" data-i18n="uploadImage">Add photo</button>
+            <button class="icon-btn" type="button" data-emoji-for="postBody" aria-label="Emoji">🙂</button>
+          </div>
+          <button class="btn mini" id="postBtn" type="button" data-i18n="publish">Publish</button>
+        </div>
+      </div>
+
+      <div class="hstack" style="margin:2px 0 10px">
+        <div class="seg" id="postFilter">
+          <button data-pfilter="all" class="on" type="button" data-i18n="allPosts">All posts</button>
+          <button data-pfilter="friends" type="button" data-i18n="friendsOnly">Friends</button>
+          <button data-pfilter="mine" type="button" data-i18n="myPosts">Mine</button>
+        </div>
+      </div>
+      <div class="post-grid" id="postList"></div>
+      <div class="empty" id="postEmpty" hidden data-i18n="noPosts">The square is quiet. Be the first to post.</div>
+    </section>
+
+    <!-- ============ ME ============ -->
+    <section id="view-me" class="view" hidden>
+      <div class="page-head">
+        <div>
+          <h1 data-i18n="meTitle">Me</h1>
+          <p class="sub" data-i18n="meSub">Your skills, your wishlist, your free periods.</p>
+        </div>
+      </div>
+
+      <div class="me-grid">
+        <div class="me-side">
+          <div class="card">
+            <div class="profile-head">
+              <button class="avatar avatar-btn" id="meAvatar" type="button">?</button>
+              <div style="flex:1;min-width:0">
+                <h2 id="meHandle">—</h2>
+                <div class="sub" id="meReal">—</div>
+              </div>
+            </div>
+            <div class="tiny center" style="margin-top:6px" data-i18n="avatarHint">Tap to change your photo</div>
+            <div class="sep"></div>
+            <div id="questList"></div>
+            <div id="newbieTasks"></div>
+            <div id="newbieProtect"></div>
+          </div>
+        </div>
+
+        <div class="me-main">
+          <div class="seg metabs" id="meTabs">
+            <button data-metab="profile" class="on" type="button" data-i18n="meTabProfile">Profile</button>
+            <button data-metab="skills" type="button" data-i18n="meTabSkills">Skills</button>
+            <button data-metab="schedule" type="button" data-i18n="meTabSchedule">Schedule</button>
+            <button data-metab="agenda" type="button" data-i18n="meTabAgenda">Schedule book</button>
+            <button data-metab="account" type="button" data-i18n="meTabAccount">Account</button>
+          </div>
+
+          <div data-metab="profile">
+            <div class="card">
+              <div class="section-title" style="margin-top:0" data-i18n="sectionBasic">Basic info</div>
+              <div class="field">
+                <label data-i18n="bio">One-line intro</label>
+                <textarea id="bioInput" maxlength="300" data-i18n-ph="bioPh"></textarea>
+                <div class="hstack" style="gap:8px;margin-top:8px">
+                  <button class="btn sec mini" type="button" data-emoji-for="bioInput">🙂 <span data-i18n="emojiBtn">Emoji</span></button>
+                </div>
+              </div>
+              <div class="hstack" style="justify-content:space-between">
+                <span class="tiny" id="meIdRow"></span>
+                <button class="btn mini" id="saveBasic" type="button" data-i18n="saveBasic">Save basic info</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="section-title" style="margin-top:0" data-i18n="mySpace">My space</div>
+              <div id="myPosts"></div>
+            </div>
+
+            <div class="card">
+              <div class="sec-head">
+                <div class="section-title" style="margin:0" data-i18n="profileProgress">Complete your profile</div>
+                <span class="fold-count" id="profilePct">0%</span>
+              </div>
+              <div id="profileProgressBox"></div>
+            </div>
+
+            <div class="card">
+              <div class="section-title" style="margin-top:0" data-i18n="reputation">Reputation</div>
+              <div id="repBox"></div>
+            </div>
+
+          </div>
+
+          <div data-metab="skills" hidden>
+            <div class="seg" id="skillMode" style="margin-bottom:10px">
+              <button data-skillmode="teach" class="on" type="button" data-i18n="skillModeTeach">I teach</button>
+              <button data-skillmode="learn" type="button" data-i18n="skillModeLearn">I want to learn</button>
+            </div>
+            <div class="card" id="cardTeach">
+              <div class="sec-head">
+                <div class="section-title" style="margin:0" data-i18n="sectionTeach">Skills I teach</div>
+                <div class="hstack">
+                  <span class="fold-count" id="teachCount">0</span>
+                  <button class="fold-btn" id="teachFold" type="button" aria-expanded="true" aria-label="Toggle">▾</button>
+                </div>
+              </div>
+              <div class="fold-body" id="teachBody">
+                <div id="teachEditor"></div>
+                <div class="hstack" style="margin-top:10px">
+                  <button class="btn sec mini" id="addTeach" type="button" data-i18n="twStart">+ Add a teaching skill</button>
+                  <button class="btn mini" id="saveTeach" type="button" data-i18n="saveTeach">Save teaching skills</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card" id="cardLearn">
+              <div class="sec-head">
+                <div class="section-title" style="margin:0" data-i18n="sectionLearn">Skills I want</div>
+                <div class="hstack">
+                  <span class="fold-count" id="learnCount">0</span>
+                  <button class="fold-btn" id="learnFold" type="button" aria-expanded="true" aria-label="Toggle">▾</button>
+                </div>
+              </div>
+              <div class="fold-body" id="learnBody">
+                <div id="learnEditor"></div>
+                <div class="hstack" style="margin-top:10px">
+                  <button class="btn sec mini" id="addLearn" type="button" data-i18n="addWant">+ Add a wish</button>
+                  <button class="btn mini" id="saveLearn" type="button" data-i18n="saveLearn">Save wishlist</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div data-metab="schedule" hidden>
+            <div class="card">
+              <div class="section-title" style="margin-top:0" data-i18n="sectionSchedule">Free periods</div>
+              <div class="tiny" id="savedAvail" style="margin:-2px 0 6px"></div>
+              <div class="avail">
+                <div class="avail-controls">
+                  <div class="ctl">
+                    <div class="ctl-label" data-i18n="pickDays">1. Pick the days</div>
+                    <div class="chips wrap" id="dayChips"></div>
+                  </div>
+                  <div class="ctl">
+                    <div class="ctl-label" data-i18n="pickBands">2. Pick morning / afternoon / evening</div>
+                    <div class="chips wrap" id="bandChips"></div>
+                  </div>
+                </div>
+                <div class="ob-hint" id="availHint" style="margin:0 0 10px"></div>
+                <div class="tt" id="timetable"></div>
+                <div class="tiny" style="margin-top:8px" data-i18n="dragHint">Hold and drag to select a block</div>
+              </div>
+              <div class="hstack" style="margin-top:14px;gap:8px">
+                <button class="btn sec" id="revertSchedule" type="button" style="flex:1" data-i18n="revertSchedule">Restore saved</button>
+                <button class="btn" id="saveSchedule" type="button" style="flex:2" data-i18n="saveSchedule">Save schedule</button>
+              </div>
+            </div>
+          </div>
+
+          <div data-metab="agenda" hidden>
+            <div class="card">
+              <div class="section-title" style="margin-top:0" data-i18n="mySchedule">My schedule</div>
+              <div class="tiny" style="margin-bottom:8px" data-i18n="appointmentHint">Agree on a time inside a thread, or invite a friend directly.</div>
+              <div id="agendaList"></div>
+              <div class="hstack" style="margin-top:10px">
+                <button class="btn mini" id="agendaNew" type="button" data-i18n="newAppointment">Book a time</button>
+              </div>
+            </div>
+          </div>
+
+          <div data-metab="account" hidden>
+            <div class="card">
+              <div class="section-title" style="margin-top:0" data-i18n="accountIdTitle">Social ID</div>
+              <div class="tiny" style="margin-bottom:8px"><span data-i18n="currentHandle">Current</span>: <b id="accHandle">—</b></div>
+              <div class="field">
+                <label data-i18n="newHandle">New social ID</label>
+                <input id="newHandle" maxlength="20" autocomplete="off" spellcheck="false" />
+                <div class="tiny" id="newHandleMsg" style="margin-top:6px"></div>
+              </div>
+              <button class="btn block" id="saveHandle" type="button" data-i18n="saveHandleBtn">Save ID</button>
+              <div class="err" id="handleErr"></div>
+              <div class="tiny" style="margin-top:8px" data-i18n="handleLockNote">An ID can be changed once every 30 days. Pick one you can live with.</div>
+            </div>
+
+            <div class="card">
+              <div class="section-title" style="margin-top:0" data-i18n="changePassword">Change password</div>
+              <div class="field">
+                <label data-i18n="oldPassword">Old password</label>
+                <input id="pwOld" type="password" maxlength="32" autocomplete="current-password" />
+              </div>
+              <div class="field">
+                <label data-i18n="newPassword">New password</label>
+                <input id="pwNew" type="password" maxlength="32" autocomplete="new-password" />
+              </div>
+              <div class="field">
+                <label data-i18n="confirmNewPassword">Repeat new password</label>
+                <input id="pwNew2" type="password" maxlength="32" autocomplete="new-password" />
+              </div>
+              <button class="btn block" id="pwSave" type="button" data-i18n="savePassword">Update password</button>
+              <div class="err" id="pwErr"></div>
+              <div class="tiny" style="margin-top:8px" data-i18n="passwordHint">At least 6 characters, with letters and numbers.</div>
+            </div>
+
+            <div class="card">
+              <div class="section-title" style="margin-top:0" data-i18n="deleteAccount">Delete my account</div>
+              <div class="tiny" data-i18n="deleteAccountHint">Removes your profile, skills, timetable, posts, reviews, reports, appointments and uploaded images. This cannot be undone.</div>
+              <div class="field" style="margin-top:10px">
+                <label data-i18n="deleteAccountConfirm">Type your handle to confirm</label>
+                <input id="delAccInput" maxlength="20" autocomplete="off" />
+              </div>
+              <button class="btn danger block" id="delAccBtn" type="button" data-i18n="deleteAccountBtn">Delete account permanently</button>
+              <div class="err" id="delAccErr"></div>
+            </div>
+
+            <div class="card">
+              <div class="section-title" style="margin-top:0" data-i18n="shortcuts">Shortcuts</div>
+              <div class="hstack">
+                <button class="btn line mini" id="meGuide" type="button" data-i18n="guidedSetup">Guided setup</button>
+                <button class="btn line mini" id="meAdmin" type="button" data-i18n="adminPanel">Staff panel</button>
+                <button class="btn danger mini" data-logout type="button" data-i18n="logout">Log out</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ FRIENDS ============ -->
+    <section id="view-friends" class="view" hidden>
+      <div class="page-head">
+        <div>
+          <h1 data-i18n="tabFriends">Friends</h1>
+          <p class="sub" data-i18n="friendsBoardHint">People you swapped with, and the ones who asked.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title" style="margin-top:0" data-i18n="friendRequestsTitle">Friend requests</div>
+        <div id="frRequests"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title" style="margin-top:0" data-i18n="tabFriends">Friends</div>
+        <div id="frList" class="friend-grid"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title" style="margin-top:0" data-i18n="suggestedTitle">People worth meeting</div>
+        <div id="frSuggested" class="friend-grid"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title" style="margin-top:0" data-i18n="friendFeedTitle">From your friends</div>
+        <div id="frFeed"></div>
+      </div>
+    </section>
+
+    <!-- ============ RULES ============ -->
+    <section id="view-rules" class="view" hidden>
+      <button class="linkbtn back" id="rulesBack" type="button" data-i18n="back">← Back</button>
+      <div class="page-head">
+        <div>
+          <h1 data-i18n="rules">Community rules</h1>
+          <p class="sub" data-i18n="rulesIntro">Short version: swap fairly, show up, keep it civil.</p>
+        </div>
+      </div>
+      <div class="card" id="rulesBody"></div>
+    </section>
+
+    <!-- ============ LESSONS ============ -->
+    <section id="view-lessons" class="view" hidden>
+      <div class="page-head">
+        <div>
+          <h1 data-i18n="lessons">Lessons</h1>
+          <p class="sub" data-i18n="lessonsHint">Your booked exchanges and everything already agreed.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="sec-head">
+          <div class="section-title" style="margin:0" data-i18n="weekTitle">This week</div>
+          <span class="tiny" data-i18n="oneAtATime">Flexible bookings: one session at a time</span>
+        </div>
+        <div id="weekGrid" style="margin-top:10px"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title" style="margin-top:0" data-i18n="upcomingLesson">Next up</div>
+        <div id="lessonsUpcoming"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title" style="margin-top:0" data-i18n="allLessons">Exchanges</div>
+        <div id="lessonsList"></div>
+      </div>
+    </section>
+
+    <!-- ============ DEAL DETAIL ============ -->
+    <section id="view-deal" class="view" hidden>
+      <button class="linkbtn back" id="dealBack" type="button" data-i18n="back">← Back</button>
+      <div class="card" id="dealHead"></div>
+      <div class="card">
+        <div class="section-title" style="margin-top:0" data-i18n="dealProgress">Progress</div>
+        <div id="dealProgress"></div>
+      </div>
+      <div class="card">
+        <div class="section-title" style="margin-top:0" data-i18n="dealSchedule">Scheduled sessions</div>
+        <div id="dealAppts"></div>
+      </div>
+      <div class="card">
+        <div class="section-title" style="margin-top:0" data-i18n="reviewsTitle">Reviews</div>
+        <div id="dealReviews"></div>
+      </div>
+    </section>
+
+    <!-- ============ PEER PROFILE ============ -->
+    <section id="view-peer" class="view" hidden>
+      <button class="linkbtn back" id="peerBack" type="button" data-i18n="back">← Back</button>
+      <div class="peer-grid">
+        <div class="card">
+          <div class="profile-head">
+            <div class="avatar" id="peerAvatar">?</div>
+            <div style="flex:1;min-width:0">
+              <h2 id="peerName">—</h2>
+              <div class="sub" id="peerSub">—</div>
+              <div class="peer-meta" id="peerMeta"></div>
+            </div>
+          </div>
+          <p id="peerBio" class="peer-bio"></p>
+          <div class="hstack" style="margin-top:12px">
+            <button class="btn mini" id="peerChat" type="button" data-i18n="sayHi">Say hi</button>
+            <button class="btn sec mini" id="peerPropose" type="button" data-i18n="proposeExchange">Propose an exchange</button>
+          </div>
+          <div class="hstack" id="peerFriend" style="margin-top:8px"></div>
+          <div class="hstack" style="margin-top:6px">
+            <button class="btn line mini" id="peerReport" type="button" data-i18n="report">Report</button>
+          </div>
+          <div class="section-title" data-i18n="freeTime">My free periods</div>
+          <div class="tt mini" id="peerTimetable"></div>
+        </div>
+
+        <div class="card">
+          <div class="sec-head">
+            <div class="section-title" style="margin:0" data-i18n="canTeach">Can teach</div>
+            <div class="hstack">
+              <span class="fold-count" id="peerTeachCount">0</span>
+              <button class="fold-btn" id="peerTeachFold" type="button" aria-expanded="true" aria-label="Toggle">▾</button>
+            </div>
+          </div>
+          <div class="fold-body" id="peerTeachBody">
+            <div id="peerTeach"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-title" style="margin-top:0" data-i18n="wantLearn">Wants to learn</div>
+          <div id="peerLearn" class="skill-tags"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-title" style="margin-top:0" data-i18n="reviewsTitle">Reviews</div>
+          <div id="peerReviews"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-title" style="margin-top:0" data-i18n="postsTitle">Posts</div>
+          <div id="peerPosts"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ THREAD ============ -->
+    <section id="view-thread" class="view" hidden>
+      <div class="thread-head">
+        <button class="linkbtn back" id="threadBack" type="button" data-i18n="back">← Back</button>
+        <div class="avatar sm" id="threadAvatar">?</div>
+        <div style="flex:1;min-width:0">
+          <div style="font-weight:700" id="threadName">—</div>
+          <div class="tiny" id="threadStatus"></div>
+        </div>
+        <button class="btn sec mini" id="threadPropose" type="button" data-i18n="propose">Propose</button>
+      </div>
+
+      <div class="thread-layout">
+        <div class="chat-box">
+          <div class="msgs" id="msgs"></div>
+          <div class="composer">
+            <input id="msgInput" maxlength="800" data-i18n-ph="msgPh" />
+            <button class="icon-btn" type="button" data-emoji-for="msgInput" aria-label="Emoji">🙂</button>
+            <button class="btn mini" id="msgSend" type="button" data-i18n="send">Send</button>
+          </div>
+        </div>
+
+        <div class="card proposal-card">
+          <div class="section-title" style="margin-top:0" data-i18n="proposals">Exchange proposals</div>
+          <div id="propList"></div>
+          <button class="btn sec mini" id="togglePropForm" type="button" data-i18n="newProposal">+ New proposal</button>
+
+          <div id="propForm" hidden style="margin-top:12px">
+            <div class="field">
+              <label data-i18n="skillToLearn">Skill you want to learn</label>
+              <input id="pSkill" maxlength="60" />
+            </div>
+            <div class="row3">
+              <div class="field">
+                <label data-i18n="sessions">Sessions</label>
+                <input id="pSessions" type="number" min="1" max="40" value="4" />
+              </div>
+              <div class="field">
+                <label data-i18n="minutes">Min / session</label>
+                <input id="pMinutes" type="number" min="15" max="240" step="15" value="60" />
+              </div>
+              <div class="field">
+                <label data-i18n="mode">Mode</label>
+                <select id="pMode">
+                  <option value="exchange" data-i18n="modeExchange">Swap skills</option>
+                  <option value="cash" data-i18n="modeCash">Pay cash</option>
+                </select>
+              </div>
+            </div>
+            <div class="field" id="giveBackWrap">
+              <label data-i18n="giveBack">What I teach back</label>
+              <input id="pGiveBack" maxlength="60" />
+            </div>
+            <div class="field">
+              <label data-i18n="cash">Cash offer (CNY, optional)</label>
+              <input id="pCash" type="number" min="0" max="100000" step="5" value="0" />
+            </div>
+            <div class="field">
+              <label data-i18n="note">Message</label>
+              <textarea id="pNote" maxlength="400"></textarea>
+            </div>
+
+            <div class="calc">
+              <div class="section-title" style="margin-top:0" data-i18n="fairTitle">Fairness check</div>
+              <div class="row2">
+                <div class="field">
+                  <label data-i18n="theirLevel">Their skill level</label>
+                  <select id="cTheirLv"></select>
+                </div>
+                <div class="field">
+                  <label data-i18n="myLevel">My skill level</label>
+                  <select id="cMyLv"></select>
+                </div>
+              </div>
+              <div class="out" id="calcOut">—</div>
+            </div>
+
+            <button class="btn block" id="pSend" type="button" style="margin-top:12px" data-i18n="sendProposal">Send proposal</button>
+            <div class="err" id="pErr"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ADMIN ============ -->
+    <section id="view-admin" class="view" hidden>
+      <button class="linkbtn back" id="adminBack" type="button" data-i18n="back">← Back</button>
+      <div class="card">
+        <div class="field">
+          <label data-i18n="staffKey">Staff key</label>
+          <input id="adminKey" type="password" placeholder="••••••" />
+        </div>
+        <div class="hstack">
+          <button class="btn mini" id="adminLoad" type="button" data-i18n="load">Load</button>
+          <button class="btn danger mini" id="adminReset" type="button" data-i18n="resetAll">Reset all data</button>
+        </div>
+        <div class="err" id="adminErr"></div>
+      </div>
+      <div id="adminOut"></div>
+
+      <div class="card">
+        <div class="section-title" style="margin-top:0" data-i18n="adminReports">Reports</div>
+        <div id="adminReports"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav id="tabbar" hidden>
+    <div class="inner">
+      <button data-tab="discover" class="on" type="button"><span class="ic">🔍</span><span data-i18n="tabDiscover">Discover</span></button>
+      <button data-tab="inbox" type="button"><span class="ic">💬</span><span data-i18n="tabInbox">Inbox</span></button>
+      <button data-tab="friends" type="button"><span class="ic">👥</span><span data-i18n="tabFriends">Friends</span></button>
+      <button data-tab="lessons" type="button"><span class="ic">📚</span><span data-i18n="tabLessons">Lessons</span></button>
+      <button data-tab="square" type="button"><span class="ic">📣</span><span data-i18n="tabSquare">Square</span></button>
+      <button data-tab="me" type="button"><span class="ic">🐺</span><span data-i18n="tabMe">Me</span></button>
+    </div>
+  </nav>
+
+
+  <div id="tour" hidden>
+    <div class="tour-card">
+      <div class="tour-head"><b id="tourStep">1/5</b><button class="ob-x" id="tourClose" type="button">✕</button></div>
+      <h3 id="tourTitle"></h3>
+      <p class="tiny" id="tourBody"></p>
+      <div class="hstack" style="justify-content:space-between;margin-top:10px">
+        <button class="btn line mini" id="tourAct" type="button" hidden></button>
+        <button class="btn mini" id="tourNext" type="button">Next</button>
+      </div>
+    </div>
+  </div>
+  <div id="emojiPop" class="emoji-pop" hidden></div>
+
+  <!-- confirm the social ID -->
+  <div id="obconfirm" class="pk" hidden>
+    <div class="pk-panel">
+      <div class="pk-head">
+        <b data-i18n="obHandleLockTitle">Confirm this ID</b>
+        <button class="ob-x" id="obconfirmClose" type="button">✕</button>
+      </div>
+      <p class="tiny" id="obconfirmBody" style="margin:4px 0 12px"></p>
+      <div class="hstack" style="justify-content:space-between">
+        <button class="btn sec" id="obconfirmCancel" type="button" data-i18n="cropCancel">Cancel</button>
+        <button class="btn" id="obconfirmOk" type="button" data-i18n="obHandleConfirm">Yes, this is my ID</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- rate a lesson -->
+  <div id="rate" class="pk" hidden>
+    <div class="pk-panel">
+      <div class="pk-head">
+        <b id="rateTitle" data-i18n="rateTitle">How was it?</b>
+        <button class="ob-x" id="rateClose" type="button">✕</button>
+      </div>
+      <div class="stars" id="rateStars"></div>
+      <div class="field">
+        <label data-i18n="rateText">Comment</label>
+        <textarea id="rateText" maxlength="300" data-i18n-ph="rateTextPh"></textarea>
+        <div class="hstack" style="gap:8px;margin-top:8px;flex-wrap:wrap">
+          <button class="btn sec mini" type="button" data-emoji-for="rateText">🙂 <span data-i18n="emojiBtn">Emoji</span></button>
+          <button class="btn sec mini" type="button" id="rateImgBtn">＋ <span data-i18n="addImage">Photo</span></button>
+          <span class="tiny" id="rateImgCount"></span>
+        </div>
+        <div class="img-strip" id="rateImgs"></div>
+      </div>
+      <label class="hstack" style="gap:8px;margin:8px 0;font-size:13px">
+        <input type="checkbox" id="rateShare" />
+        <span data-i18n="shareReview">Post this to the square too</span>
+      </label>
+      <div class="hstack" style="justify-content:space-between">
+        <button class="btn sec" id="rateCancel" type="button" data-i18n="cropCancel">Cancel</button>
+        <button class="btn" id="rateSave" type="button" data-i18n="submitRating">Submit</button>
+      </div>
+      <div class="err" id="rateErr"></div>
+    </div>
+  </div>
+
+  <!-- report -->
+  <div id="report" class="pk" hidden>
+    <div class="pk-panel">
+      <div class="pk-head">
+        <b data-i18n="reportTitle">Report a problem</b>
+        <button class="ob-x" id="reportClose" type="button">✕</button>
+      </div>
+      <div class="field">
+        <label data-i18n="reportReason">What happened?</label>
+        <select id="reportReason">
+          <option value="noshow" data-i18n="reasonNoshow">Did not show up</option>
+          <option value="rule_break" data-i18n="reasonRule">Broke a platform rule</option>
+          <option value="bad_content" data-i18n="reasonContent">Inappropriate content</option>
+          <option value="harassment" data-i18n="reasonHarass">Harassment</option>
+          <option value="other" data-i18n="reasonOther">Something else</option>
+        </select>
+      </div>
+      <div class="field">
+        <label data-i18n="reportDetail">Details (optional)</label>
+        <textarea id="reportDetail" maxlength="500"></textarea>
+      </div>
+      <div class="hstack" style="justify-content:space-between">
+        <button class="btn sec" id="reportCancel" type="button" data-i18n="cropCancel">Cancel</button>
+        <button class="btn" id="reportSave" type="button" data-i18n="reportSubmit">Send report</button>
+      </div>
+      <div class="tiny" style="margin-top:8px" data-i18n="reportHint">False reports cost reputation too.</div>
+      <div class="err" id="reportErr"></div>
+    </div>
+  </div>
+
+  <!-- book a time -->
+  <div id="appt" class="pk" hidden>
+    <div class="pk-panel">
+      <div class="pk-head">
+        <b data-i18n="newAppointment">Book a time</b>
+        <button class="ob-x" id="apptClose" type="button">✕</button>
+      </div>
+      <div class="field">
+        <label data-i18n="pickPeer">With</label>
+        <select id="apptPeer"></select>
+      </div>
+      <div class="hstack">
+        <div class="field" style="flex:1">
+          <label data-i18n="pickDate">Date</label>
+          <input id="apptDate" type="date" />
+        </div>
+        <div class="field" style="flex:1">
+          <label data-i18n="pickTime">Time</label>
+          <input id="apptTime" type="time" value="19:00" />
+        </div>
+      </div>
+      <div class="hstack">
+        <div class="field" style="flex:1">
+          <label data-i18n="duration">Minutes</label>
+          <input id="apptMinutes" type="number" min="15" max="240" step="15" value="60" />
+        </div>
+        <div class="field" style="flex:2">
+          <label data-i18n="place">Place</label>
+          <input id="apptPlace" maxlength="80" data-i18n-ph="placePh" />
+        </div>
+      </div>
+      <div class="hstack" style="justify-content:space-between">
+        <button class="btn sec" id="apptCancel" type="button" data-i18n="cropCancel">Cancel</button>
+        <button class="btn" id="apptSave" type="button" data-i18n="proposeTime">Send request</button>
+      </div>
+      <div class="err" id="apptErr"></div>
+    </div>
+  </div>
+
+  <!-- 头像裁剪 -->
+  <div id="crop" class="pk" hidden>
+    <div class="pk-panel crop-panel">
+      <div class="pk-head">
+        <b data-i18n="cropTitle">Adjust your photo</b>
+        <span class="crop-preview" id="cropPreview" title="Preview"></span>
+        <button class="ob-x" id="cropClose" type="button">✕</button>
+      </div>
+      <div class="crop-stage" id="cropStage">
+        <img id="cropImg" alt="" />
+      </div>
+      <div class="crop-bar">
+        <span class="tiny" data-i18n="cropZoom">Zoom</span>
+        <input id="cropZoom" type="range" min="1" max="3" step="0.01" value="1" />
+        <button class="btn line mini" id="cropReset" type="button" data-i18n="cropReset">Reset</button>
+      </div>
+      <div class="hstack" style="justify-content:space-between">
+        <button class="btn sec" id="cropCancel" type="button" data-i18n="cropCancel">Cancel</button>
+        <button class="btn" id="cropUse" type="button" data-i18n="cropUse">Use this</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 技能选择弹层 -->
+  <div id="pk" class="pk" hidden>
+    <div class="pk-panel">
+      <div class="pk-head">
+        <b data-i18n="pickSkillTitle">Pick a skill</b>
+        <button class="ob-x" id="pkClose" type="button">✕</button>
+      </div>
+      <input id="pkInput" class="pk-input" type="search" data-i18n-ph="pkSearch" />
+      <div class="chips" id="pkCats"></div>
+      <div class="pk-list" id="pkList"></div>
+    </div>
+  </div>
+
+  <!-- 教学等级选择弹层 -->
+  <div id="lv" class="pk" hidden>
+    <div class="pk-panel">
+      <div class="pk-head">
+        <b data-i18n="levelPickerTitle">How far can you take someone?</b>
+        <button class="ob-x" id="lvClose" type="button">✕</button>
+      </div>
+      <div class="lv-list" id="lvList"></div>
+    </div>
+  </div>
+
+  <!-- 新手引导 -->
+  <div id="ob" class="ob" hidden>
+    <div class="ob-top">
+      <button class="ob-x" id="obBack" type="button" aria-label="back">✕</button>
+      <div class="ob-bar"><i id="obProgress"></i></div>
+      <div class="ob-count" id="obCount">1/4</div>
+      <button class="ob-x ob-lang" id="obLang" type="button">中文</button>
+    </div>
+    <div class="ob-body" id="obBody"></div>
+    <div class="ob-foot">
+      <button class="btn sec" id="obSkip" type="button" hidden>Skip</button>
+      <button class="btn" id="obNext" type="button">Continue</button>
+    </div>
+  </div>
+
+  <!-- 添加教学技能的引导 -->
+  <div id="tw" class="ob" hidden>
+    <div class="ob-top">
+      <button class="ob-x" id="twBack" type="button">✕</button>
+      <div class="ob-bar"><i id="twProgress"></i></div>
+      <div class="ob-count" id="twCount">1/4</div>
+    </div>
+    <div class="ob-body" id="twBody"></div>
+    <div class="ob-foot">
+      <button class="btn sec" id="twSkip" type="button" hidden>Skip</button>
+      <button class="btn" id="twNext" type="button">Next</button>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+</div>
+
+<script type="module" src="/js/app.js"></script>
+</body>
+</html>

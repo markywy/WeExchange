@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 64" width="340" height="64" role="img" aria-label="WeExchange">
+  <rect width="64" height="64" rx="15" fill="#2B2520"/>
+  <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="14.5" fill="none" stroke="#4A4136" stroke-width="1.5"/>
+  <path d="M17.46 27.56 A15.2 15.2 0 0 1 46.54 27.56" fill="none" stroke="#F4E9D9" stroke-width="5.6" stroke-linecap="round"/>
+  <path d="M48.7 34.63 L50.92 26.21 L42.15 28.9 Z" fill="#F4E9D9"/>
+  <path d="M46.54 36.44 A15.2 15.2 0 0 1 17.46 36.44" fill="none" stroke="#E0573B" stroke-width="5.6" stroke-linecap="round"/>
+  <path d="M15.3 29.37 L13.08 37.79 L21.85 35.1 Z" fill="#E0573B"/>
+
+  <text x="80" y="41" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="27" font-weight="800" fill="#F5F1EA">We<tspan fill="#FF7A5C">Exchange</tspan></text>
+  <text x="81" y="55" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="9" letter-spacing="3.2" fill="#B0A597">SKILL SWAP · 技能交换</text>
+</svg>

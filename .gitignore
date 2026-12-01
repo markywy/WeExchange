@@ -1,0 +1,22 @@
+# --- secrets & local config ---
+config.json
+config.local.json
+.env
+.env.*
+
+# --- user data (never publish) ---
+data/
+*.db.json
+data/backup/
+
+# --- generated / local ---
+node_modules/
+shots/
+.tools/
+probes/
+大屏链接.txt
+keep-only-owner.js
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
