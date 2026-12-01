@@ -269,6 +269,9 @@ export const I18N = {
       handle_taken: 'That ID is already taken.',
       bad_image: 'That file is not a supported image.', image_too_large: 'Image is too large.',
     },
+    emojiBtn: 'Emoji', addImage: 'Photo', maxImages: 'Up to 3 photos',
+    newbieTasksTitle: 'Newcomer tasks', newbieProtectTitle: 'Newcomer protection',
+    newbieProtectStatus: '{n}/{m} tasks done \u00b7 protected until {d}',
   },
   zh: {
     appTitle: 'WeExchange · 学生技能交换',
