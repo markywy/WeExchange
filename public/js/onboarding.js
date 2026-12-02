@@ -507,6 +507,7 @@ const TOUR_STEPS = [
   { view: 'thread', title: 'obTourChat', body: 'obTourChatB', action: 'obTourChatA' },
   { view: 'thread', title: 'obTourPropose', body: 'obTourProposeB', action: 'obTourProposeA' },
   { view: 'thread', title: 'obTourBook', body: 'obTourBookB', action: 'obTourBookA' },
+  { view: 'deal', title: 'obTourLesson', body: 'obTourLessonB', action: 'obTourLessonA' },
   { view: 'deal', title: 'obTour5', body: 'obTour5b', action: 'obTour5c' },
   { view: 'square', title: 'obTour6', body: 'obTour6b' },
   { view: 'me', title: 'obTourDone', body: 'obTourDoneB' },
@@ -549,8 +550,21 @@ async function tourAction(kind) {
     }
     if (kind === 'obTourBookA') {
       await tourOpenThread();
-      if (hooks.openAppt) hooks.openAppt(TOUR.bot.id);
+      if (hooks.openAppt) hooks.openAppt(TOUR.bot.id, { past: true });
       toast(t('obTourBookTip'));
+      return;
+    }
+    if (kind === 'obTourLessonA') {
+      const r = await api('/api/appointments');
+      const list = (r.appointments || []).filter((a) => !TOUR.dealId || a.dealId === TOUR.dealId);
+      const done = list.filter((a) => a.status === 'done').sort((a, b) => b.startAt - a.startAt)[0];
+      if (done) {
+        TOUR.apptId = done.id;
+        toast(t('obTourLessonTip'));
+        if (hooks.openDeal && TOUR.dealId) hooks.openDeal(TOUR.dealId);
+      } else {
+        toast(t('obTourLessonWait'));
+      }
       return;
     }
     if (kind === 'obTour5c') {
@@ -587,6 +601,12 @@ function tourRender() {
     act.onclick = () => tourAction(step.action);
   } else act.hidden = true;
   $('#tourNext').textContent = TOUR.step === TOUR_STEPS.length - 1 ? t('obTourFinish') : t('obTourNext');
+  if ((step.view === 'deal') && TOUR.bot && !TOUR.dealId) {
+    api('/api/deals').then((r) => {
+      const d = (r.deals || [])[0];
+      if (d) { TOUR.dealId = d.id; tourRender(); }
+    }).catch(() => {});
+  }
   if (step.view === 'thread' && TOUR.bot) {
     hooks.openThread(TOUR.bot.id).then(() => {
       if (TOUR.dealId) return;
@@ -642,6 +662,13 @@ export function wireObConfirm() {
 }
 
 export function wireTour() {
+  window.addEventListener('wex:review', () => {
+    if (!TOUR.on) return;
+    const step = TOUR_STEPS[TOUR.step];
+    if (!step || step.action !== 'obTour5c') return;
+    toast(t('obTourReviewDone'));
+    setTimeout(() => { if (TOUR.on) tourNext(); }, 700);
+  });
   const next = $('#tourNext');
   if (next) next.onclick = tourNext;
   window.addEventListener('wex:proposal', (e) => {

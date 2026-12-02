@@ -597,6 +597,77 @@ export async function loadPosts() {
   } catch (_) {}
 }
 
+let REPLY_TO = null;
+
+function commentNode(c, isReply) {
+  const el = document.createElement('div');
+  el.className = 'comment' + (isReply ? ' reply' : '');
+  el.innerHTML = '<b>' + esc(c.name) + '</b> <span class="ctext">' + esc(c.text) + '</span>' +
+    '<span class="cactions">' +
+    '<button type="button" data-reply="' + esc(c.id) + '" data-name="' + esc(c.name) + '">' + esc(t('reply')) + '</button>' +
+    (c.canDelete ? '<button type="button" class="cdel" data-del="' + esc(c.id) + '">' + esc(t('delete')) + '</button>' : '') +
+    '</span>';
+  return el;
+}
+
+function renderCommentTree(card, p) {
+  const box = card.querySelector('.clist');
+  const input = card.querySelector('.cinput input');
+  const send = card.querySelector('[data-send]');
+  const tip = card.querySelector('.creply-tip');
+  box.innerHTML = '';
+  const top = p.comments || [];
+  if (!top.length) box.innerHTML = '<div class="tiny">' + esc(t('noComments')) + '</div>';
+  for (const c of top) {
+    box.appendChild(commentNode(c, false));
+    for (const r of c.replies || []) box.appendChild(commentNode(r, true));
+  }
+
+  const setReply = (id, name) => {
+    REPLY_TO = id ? { postId: p.id, id: id, name: name } : null;
+    input.dataset.parentId = id || '';
+    if (id) {
+      tip.hidden = false;
+      tip.innerHTML = '<span>' + esc(t('replyingTo').replace('{n}', name)) + '</span><button type="button" class="cx">✕</button>';
+      tip.querySelector('.cx').onclick = () => setReply('', '');
+      input.focus();
+    } else {
+      tip.hidden = true;
+      tip.innerHTML = '';
+    }
+  };
+
+  box.querySelectorAll('[data-reply]').forEach((b) => {
+    b.onclick = () => setReply(b.dataset.reply, b.dataset.name);
+  });
+  box.querySelectorAll('[data-del]').forEach((b) => {
+    b.onclick = async () => {
+      if (!window.confirm(t('deleteCommentConfirm'))) return;
+      try {
+        await api('/api/posts/' + p.id + '/comment/' + b.dataset.del, { method: 'DELETE' });
+        await loadPosts();
+        toast(t('commentDeleted'));
+      } catch (e) { toast(errText(e.code)); }
+    };
+  });
+
+  const submit = async () => {
+    const text = input.value.trim();
+    if (!text) return;
+    try {
+      const body = { text };
+      const pid = input.dataset.parentId || '';
+      if (pid) body.parentId = pid;
+      await api('/api/posts/' + p.id + '/comment', { method: 'POST', body });
+      input.value = '';
+      setReply('', '');
+      await loadPosts();
+    } catch (e) { toast(errText(e.code)); }
+  };
+  send.onclick = submit;
+  input.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); } };
+}
+
 export function renderPosts() {
   const box = $('#postList');
   box.innerHTML = '';
@@ -624,8 +695,13 @@ export function renderPosts() {
         <span>💬 ${p.comments.length}</span>
       </div>
       <div class="comments">
-        ${p.comments.map((c) => `<div class="comment"><b>${esc(c.name)}</b> ${esc(c.text)}</div>`).join('')}
-        <div class="cinput"><input id="c-${p.id}" maxlength="500" placeholder="${esc(t('commentPh'))}" /><button class="icon-btn" type="button" data-emoji-for="c-${p.id}" aria-label="Emoji">\u{1F642}</button><button class="btn mini" type="button">${esc(t('send'))}</button></div>
+        <div class="clist"></div>
+        <div class="cinput">
+          <input id="c-${p.id}" maxlength="500" placeholder="${esc(t('commentPh'))}" />
+          <button class="icon-btn" type="button" data-emoji-for="c-${p.id}" aria-label="Emoji">🙂</button>
+          <button class="btn mini" type="button" data-send="1">${esc(t('send'))}</button>
+        </div>
+        <div class="creply-tip" hidden></div>
       </div>`;
     const imgs = el.querySelector('.post-imgs');
       imgs.dataset.count = String((p.images || []).length);
@@ -636,6 +712,7 @@ export function renderPosts() {
       d.onclick = () => window.open(url, '_blank');
       imgs.appendChild(d);
     });
+    renderCommentTree(el, p);
     el.querySelector('.ph').style.cursor = 'pointer';
     el.querySelector('.ph').onclick = (e) => { e.stopPropagation(); openPeer(p.author.id); };
     if (S.me && p.author.id === S.me.id) {
@@ -657,15 +734,6 @@ export function renderPosts() {
     el.querySelector('.likeb').onclick = async () => {
       try { await api('/api/posts/' + p.id + '/like', { method: 'POST' }); await loadPosts(); } catch (_) {}
     };
-    const input = el.querySelector('.cinput input');
-    const send = el.querySelector('.cinput .btn');
-    const submit = async () => {
-      const text = input.value.trim();
-      if (!text) return;
-      try { await api('/api/posts/' + p.id + '/comment', { method: 'POST', body: { text } }); await loadPosts(); } catch (_) {}
-    };
-    send.onclick = submit;
-    input.onkeydown = (e) => { if (e.key === 'Enter') submit(); };
     box.appendChild(el);
   }
 }

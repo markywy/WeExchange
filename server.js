@@ -1536,9 +1536,22 @@ add('GET', '/api/posts', async (ctx) => {
         author: author ? { id: author.id, name: author.handle || author.name, avatar: author.avatar || '', hue: author.hue } : { id: p.authorId, name: '?', hue: 0 },
         likes: p.likes.length,
         liked: me ? p.likes.includes(me) : false,
-        comments: p.comments.map((c) => {
+        comments: (p.comments || []).map((c) => {
           const cu = userById(c.uid);
-          return { id: c.id, text: c.text, at: c.at, name: cu ? (cu.handle || cu.name) : '?', hue: cu ? cu.hue : 0 };
+          const mapOne = (x) => {
+            const xu = userById(x.uid);
+            return {
+              id: x.id,
+              text: x.text,
+              at: x.at,
+              fromId: x.uid,
+              mine: !!(me && x.uid === me),
+              canDelete: !!(me && (x.uid === me || p.authorId === me)),
+              name: xu ? (xu.handle || xu.name) : '?',
+              hue: xu ? xu.hue : 0,
+            };
+          };
+          return Object.assign(mapOne(c), { replies: (c.replies || []).map(mapOne) });
         }),
       };
     }),
@@ -1611,10 +1624,48 @@ add('POST', '/api/posts/:id/comment', async (ctx) => {
   if (!p) return fail(ctx.res, 404, 'not_found');
   const text = clip(ctx.body.text, 500);
   if (!text) return fail(ctx.res, 400, 'empty');
+  const parentId = String(ctx.body.parentId || '');
+  const parent = parentId ? (p.comments || []).find((c) => c.id === parentId) : null;
+  if (parentId && !parent) return fail(ctx.res, 404, 'not_found');
   const c = { id: uid(5), uid: ctx.user.id, text, at: now() };
-  p.comments.push(c);
+  if (parent) {
+    parent.replies = parent.replies || [];
+    parent.replies.push(c);
+  } else {
+    p.comments.push(c);
+  }
   save();
-  sseBroadcast('post:comment', { id: p.id, comment: { text, name: ctx.user.name, hue: ctx.user.hue, at: c.at } });
+  sseBroadcast('post:comment', { id: p.id, comment: { text, at: c.at } });
+  return json(ctx.res, 200, { ok: true, comment: { id: c.id, parentId: parent ? parent.id : '' } });
+});
+
+add('DELETE', '/api/posts/:id/comment/:commentId', async (ctx) => {
+  const u = ctx.user;
+  if (!u) return fail(ctx.res, 401, 'auth');
+  const p = db.posts.find((x) => x.id === ctx.params.id);
+  if (!p) return fail(ctx.res, 404, 'not_found');
+  const cid = ctx.params.commentId;
+  const mayDelete = (c) => c.uid === u.id || p.authorId === u.id || adminOk(ctx);
+  let removed = false;
+  const top = p.comments.findIndex((c) => c.id === cid);
+  if (top >= 0) {
+    if (!mayDelete(p.comments[top])) return fail(ctx.res, 403, 'forbidden');
+    p.comments.splice(top, 1);
+    removed = true;
+  } else {
+    for (const c of p.comments) {
+      const ri = (c.replies || []).findIndex((r) => r.id === cid);
+      if (ri >= 0) {
+        if (!mayDelete(c.replies[ri])) return fail(ctx.res, 403, 'forbidden');
+        c.replies.splice(ri, 1);
+        removed = true;
+        break;
+      }
+    }
+  }
+  if (!removed) return fail(ctx.res, 404, 'not_found');
+  save();
+  sseBroadcast('post:comment', { id: p.id });
   return json(ctx.res, 200, { ok: true });
 });
 

@@ -139,6 +139,17 @@ $r = Api POST "/api/posts/$postId/like" $null $sA
 Check 'like post' ($r.ok -and $r.data.likes -eq 1)
 $r = Api POST "/api/posts/$postId/comment" @{ text = 'Come again next week!' } $sA
 Check 'comment' ($r.ok)
+$commentId = $r.data.comment.id
+$r = Api POST "/api/posts/$postId/comment" @{ text = 'nested reply'; parentId = $commentId } $sB
+Check 'nested reply' ($r.ok)
+$r = Api GET '/api/posts' $null $sA
+$c0 = $r.data.posts[0].comments | Where-Object { $_.id -eq $commentId } | Select-Object -First 1
+Check 'reply nested under comment' ($c0.replies.Count -ge 1)
+$r = Api DELETE "/api/posts/$postId/comment/$commentId" $null $sAnon
+Check 'anonymous cannot delete comment' (-not $r.ok)
+$r = Api DELETE "/api/posts/$postId/comment/$commentId" $null $sA
+Check 'author deletes own comment' ($r.ok)
+$null = Api POST "/api/posts/$postId/comment" @{ text = 'another one' } $sA
 $r = Api GET '/api/posts' $null $sA
 Check 'posts list with comment' ($r.ok -and $r.data.posts[0].comments.Count -ge 1 -and $r.data.posts[0].likes -ge 1)
 

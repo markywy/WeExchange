@@ -199,7 +199,7 @@ async function apptAct(id, kind, body) {
   } catch (e) { toast(errText(e.code)); }
 }
 
-export function openAppt(peerId) {
+export function openAppt(peerId, opts) {
   const sel = $('#apptPeer');
   sel.innerHTML = '';
   for (const f of S.friendList || []) {
@@ -218,7 +218,16 @@ export function openAppt(peerId) {
     sel.appendChild(o);
   }
   if (!sel.options.length) { toast(t('noFriends')); return; }
-  $('#apptDate').value = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+  const pad = (n) => String(n).padStart(2, '0');
+  if (opts && opts.past) {
+    const d = new Date(Date.now() - 2 * 3600000);
+    $('#apptDate').value = d.toISOString().slice(0, 10);
+    $('#apptTime').value = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    $('#apptMinutes').value = '60';
+    $('#apptPlace').value = t('tourPlace');
+  } else {
+    $('#apptDate').value = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+  }
   $('#apptErr').textContent = '';
   $('#appt').hidden = false;
 }
@@ -367,6 +376,9 @@ async function saveRate() {
     if (shareEl) shareEl.checked = false;
     $('#rate').hidden = true;
     toast(RT.editing ? t('reviewUpdated') : t('ratingSent'));
+    try {
+      window.dispatchEvent(new CustomEvent('wex:review', { detail: { dealId: RT.dealId, appointmentId: RT.appointmentId || '' } }));
+    } catch (_) {}
     if (S.peer) renderPeerReviews(S.peer.id);
     renderAgenda();
     if (hooks.renderDeal) hooks.renderDeal();

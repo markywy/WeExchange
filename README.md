@@ -31,7 +31,7 @@ that wants to swap skills can run it.
 - 7 × 13-class-period timetable with mouse drag / touch long-press multi-select
 - Quick presets (pick a day, pick morning/afternoon/evening) and a saved-vs-editing summary
 - One active session per exchange, reminders at 30 and 5 minutes, auto-complete when the slot ends
-- Booking form accepts any counterpart, friend or not, and the guided tour walks through chat → proposal → booking
+- Booking form accepts any counterpart, friend or not; the guided tour walks chat → proposal → booking → finishing the lesson → review
 
 **Reviews & reputation**
 - Star ratings per session with text, emoji and optional photos
@@ -40,7 +40,7 @@ that wants to swap skills can run it.
 - Report flow with a staff queue, penalties and a blocklist that survives account deletion
 
 **Social layer**
-- Square with posts, responsive image grids, emoji, comments and likes; "friends only" filter
+- Square with posts, responsive image grids, emoji, threaded comments (reply/delete), likes; "friends only" filter
 - Friends, direct messages and proposal threads; the inbox separates friends from people you have not added yet, shows handles only, and clears unread dots per conversation
 - Daily quests and a newcomer task checklist with reputation rewards
 
