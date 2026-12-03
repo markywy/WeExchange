@@ -322,7 +322,7 @@ function cardOf(u) {
     avatar: u.avatar || '',
     bio: (u.bio || '').slice(0, 90),
     hue: u.hue,
-    teach: (u.teach || []).slice(0, 4).map((t) => ({ cat: t.cat, name: t.name, level: t.level })),
+    teach: (u.teach || []).slice(0, 4).map((t) => ({ skillId: t.skillId || '', cat: t.cat, name: t.name, level: t.level })),
     teachCount: (u.teach || []).length,
     learn: (u.learn || []).slice(0, 3).map((t) => t.name),
     avail: (u.avail || []),

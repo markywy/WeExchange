@@ -142,7 +142,7 @@ export function renderTeach() {
       el.innerHTML = `
         <div class="teach-head">
           <button class="fold-btn teach-fold${collapsed ? ' collapsed' : ''}" type="button" aria-expanded="${!collapsed}">\u25be</button>
-          <div class="teach-title"><b>${esc(item.name || t('pickSkill'))}</b><span class="tiny">${esc(levelLabel(item.level))}</span></div>
+          <div class="teach-title"><b>${esc(skillName(skillById(item.skillId)) || item.name || t('pickSkill'))}</b><span class="tiny">${esc(levelLabel(item.level))}</span></div>
           ${missing.length
             ? `<span class="reptag warn">${esc(t('incompleteBadge'))}</span>`
             : `<span class="reptag ok">${esc(t('teachComplete'))}</span>`}
