@@ -281,6 +281,7 @@ export const I18N = {
       handle_taken: 'That ID is already taken.',
       bad_image: 'That file is not a supported image.', image_too_large: 'Image is too large.',
     },
+    noFriendThreads: 'No conversations with friends yet \u2014 add one from Discover.', noOtherThreads: 'No messages from people outside your friends yet.',
     notFriend: 'not a friend', threadsFriends: 'Friends', threadsOthers: 'Not friends yet',
     peerNoTeach: 'This person has not listed any skill to teach yet.',
     iNoTeach: 'You have not listed a skill to teach yet.',
@@ -463,7 +464,8 @@ export const I18N = {
     confirmNewPassword: '再输一遍新密码', savePassword: '更新密码',
     passwordChanged: '密码已更新', errBadOld: '旧密码不对。', errSamePassword: '新密码不能和旧密码一样。',
     sectionBasic: '基本资料', sectionTeach: '我能教的技能', sectionLearn: '我想学的技能', sectionSchedule: '空闲时段',
-    saveBasic: '保存基本资料', saveTeach: '保存教学技能', saveLearn: '保存心愿单', saveSchedule: '保存时间表',     notFriend: '未加好友', threadsFriends: '好友', threadsOthers: '非好友',
+    saveBasic: '保存基本资料', saveTeach: '保存教学技能', saveLearn: '保存心愿单', saveSchedule: '保存时间表',         noFriendThreads: '还没有和好友的会话——去发现里加一个吧。', noOtherThreads: '非好友还没有给你发过消息。',
+notFriend: '未加好友', threadsFriends: '好友', threadsOthers: '非好友',
     peerNoTeach: '对方还没有填写可以教的技能。',
     iNoTeach: '你还没有填写可以教的技能。',
     reply: '回复', delete: '删除', noComments: '还没有评论',
@@ -598,7 +600,7 @@ export const errText = (code) => (I18N[LANG].err && I18N[LANG].err[code]) || I18
 export const S = {
   meta: null, me: null, quests: null, questProgress: null, questDay: '',
   friends: new Set(), friendList: [], friendOut: new Set(), friendReq: [], relation: 'none', tab: 'discover', peer: null, thread: null,
-  threads: [], posts: [], users: [], avail: new Set(),
+  threads: [], inboxFilter: 'friends', posts: [], users: [], avail: new Set(),
   filters: { q: '', cat: '', day: '', band: '', active: false, mode: 'skills' },
   unread: 0, sse: null, adminKey: '',
 };

@@ -12,7 +12,7 @@ import { setSkillMode } from './profile.js';
 import { wireTour, wireObConfirm } from './onboarding.js';
 import {
   buildCatChips, buildDayFilter, buildBandFilter, loadUsers, openPeer, renderUsers, renderPeer,
-  loadThreads, openThread, renderThread, sendMessage, respond, openPropForm,
+  loadThreads, setInboxFilter, openThread, renderThread, sendMessage, respond, openPropForm,
   updateCalc, sendProposal, buildPostTags, loadPosts, renderPosts, publishPost,
   addPostImage, renderPostDraft, postDraft,
 } from './social.js';
@@ -518,6 +518,8 @@ function wire() {
   $('#peerChat').onclick = () => openThread(S.peer.id);
   $('#peerPropose').onclick = async () => { await openThread(S.peer.id); openPropForm(); };
 
+  const seg = $('#inboxSeg');
+  if (seg) seg.querySelectorAll('button').forEach((b) => { b.onclick = () => setInboxFilter(b.dataset.inbox); });
   $('#threadBack').onclick = () => { S.thread = null; setTab('inbox'); };
   $('#msgSend').onclick = sendMessage;
   $('#msgInput').onkeydown = (e) => { if (e.key === 'Enter') sendMessage(); };

@@ -146,8 +146,12 @@
           <p class="sub" data-i18n="inboxSub">Chat, negotiate, and settle the details.</p>
         </div>
       </div>
+      <div class="seg inbox-seg" id="inboxSeg">
+        <button type="button" data-inbox="friends" class="on"><span data-i18n="threadsFriends">Friends</span><b id="segFriends">0</b></button>
+        <button type="button" data-inbox="others"><span data-i18n="threadsOthers">Not friends yet</span><b id="segOthers">0</b></button>
+      </div>
       <div class="thread-grid" id="threadList"></div>
-      <div class="empty" id="inboxEmpty" hidden data-i18n="noChats">No conversations yet — open a profile and say hi.</div>
+      <div class="empty" id="inboxEmpty" hidden></div>
     </section>
 
     <!-- ============ SQUARE ============ -->

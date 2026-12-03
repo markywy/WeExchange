@@ -280,27 +280,53 @@ export async function loadThreads() {
   try {
     const r = await api('/api/threads');
     S.threads = r.threads;
-    const box = $('#threadList');
-    box.innerHTML = '';
-    $('#inboxEmpty').hidden = r.threads.length > 0;
-    const friends = r.threads.filter((th) => th.peer.friend);
-    const others = r.threads.filter((th) => !th.peer.friend);
-    const group = (titleKey, rows) => {
-      if (!rows.length) return;
-      const head = document.createElement('div');
-      head.className = 'thread-group';
-      head.textContent = t(titleKey);
-      box.appendChild(head);
-      rows.forEach((th) => box.appendChild(threadRow(th)));
-    };
-    group('threadsFriends', friends);
-    group('threadsOthers', others);
-    // the tab badge is cleared by visiting the inbox; per-thread dots stay until opened
+    renderThreadList();
     if (S.tab !== 'inbox') {
       S.unread = r.unreadTotal || 0;
       if (hooks.paintUnread) hooks.paintUnread();
     }
   } catch (_) {}
+}
+
+export function renderThreadList() {
+  const box = $('#threadList');
+  if (!box) return;
+  const all = S.threads || [];
+  const friends = all.filter((th) => th.peer.friend);
+  const others = all.filter((th) => !th.peer.friend);
+  const unreadOf = (rows) => rows.filter((x) => x.unread).length;
+
+  const sf = $('#segFriends');
+  const so = $('#segOthers');
+  if (sf) sf.textContent = String(friends.length);
+  if (so) so.textContent = String(others.length);
+  const seg = $('#inboxSeg');
+  if (seg) {
+    seg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.inbox === S.inboxFilter));
+    const fBtn = seg.querySelector('[data-inbox="friends"]');
+    const oBtn = seg.querySelector('[data-inbox="others"]');
+    if (fBtn) fBtn.classList.toggle('has-unread', unreadOf(friends) > 0);
+    if (oBtn) oBtn.classList.toggle('has-unread', unreadOf(others) > 0);
+  }
+
+  const rows = S.inboxFilter === 'others' ? others : friends;
+  box.innerHTML = '';
+  box.classList.toggle('single', rows.length > 0);
+  const empty = $('#inboxEmpty');
+  if (empty) {
+    if (!rows.length) {
+      empty.hidden = false;
+      empty.textContent = S.inboxFilter === 'others' ? t('noOtherThreads') : t('noFriendThreads');
+    } else {
+      empty.hidden = true;
+    }
+  }
+  rows.forEach((th) => box.appendChild(threadRow(th)));
+}
+
+export function setInboxFilter(which) {
+  S.inboxFilter = which === 'others' ? 'others' : 'friends';
+  renderThreadList();
 }
 
 export async function openThread(peerId) {

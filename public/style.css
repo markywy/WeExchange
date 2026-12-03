@@ -1040,3 +1040,14 @@ html[data-theme="dark"] .creply-tip .cx { color: #ffb39d; }
 
 .ucard .skill-tags .tag { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ucard .skill-tags { min-width: 0; }
+
+/* inbox segmented filter */
+.inbox-seg { display: inline-flex; margin: 4px 0 12px; width: auto; }
+.inbox-seg button { display: inline-flex; align-items: center; gap: 7px; padding: 8px 16px; }
+.inbox-seg button b { font-size: 11px; font-weight: 700; color: var(--ink-3); background: #f1ece3; border-radius: 999px; padding: 1px 7px; }
+.inbox-seg button.on b { background: var(--accent-2); color: var(--accent-ink); }
+.inbox-seg button.has-unread::after { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.thread-grid.single { display: flex; flex-direction: column; gap: 8px; }
+.thread-grid.single .thread-item { width: 100%; }
+html[data-theme="dark"] .inbox-seg button b { background: #2a241e; }
+html[data-theme="dark"] .inbox-seg button.on b { background: #452a23; color: #ffb39d; }
